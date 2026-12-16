@@ -136,7 +136,7 @@ public class Main extends Activity {
  scanWarning();
  label("۱. زبان Windscribe را انگلیسی کنید، وارد حساب شوید و اتصال دستی اولیه را انجام دهید.\n۲. طبق راهنمای همین صفحه، سرویس دسترس‌پذیری WindSmart را فعال کنید.\n۳. برای بررسی همهٔ مکان‌ها، کارت تنظیمات اسکن را باز و فیلترهای مکان و پورت را خالی کنید. نام شبکه را در فرم شروع بررسی کنید.\n۴. «شروع اسکن» را بزنید و اجازه دهید Windscribe روی صفحه بماند. اگر اسکن متوقف شد، با «ادامهٔ صف قبلی» آزمون‌های باقی‌مانده را اجرا کنید.",15,ink,Color.WHITE,true);
  } void intro(){prefs.edit().putBoolean("guide45",true).apply();screen=false;status=null;header();scanGuide();accessibilityGuide();label("اتصال و دسترسی‌ها",21,ink,0,true);
- button("کنترل مستقیم Windscribe",mint,v->directUI());label("برای اسکن مستقیم از دسترس‌پذیری و برای نمایش پیشرفت از مجوز ارسال اعلان استفاده می‌شود. خواندن اعلان‌ها اختیاری است. هر سنجش مستقیم پنج درخواست کوتاه و یک دانلود ۶۴ کیلوبایتی از Cloudflare دارد. این سرویس نشانی اینترنتی شما را می‌بیند. نتایج روی گوشی می‌ماند. برای مقایسهٔ تکرار آی‌پی در پنج سنجش اخیر یک اثر انگشت محلی از آن ذخیره می‌شود. این عدد نشان‌دهندهٔ خرید آی‌پی ثابت نیست.\n\nپایش دوره‌ای در زمان مناسب اندروید، هنگام فعال بودن VPN اجرا می‌شود. در حالت دستی برنامه در پس‌زمینه آزمون جدیدی آغاز نمی‌کند.\n\nاتصال اختیاری به ویندسکرایب از مسیر دسترسی به اعلان‌هاست. این مجوز اندروید گسترده است و امکان دیدن محتوای دیگر اعلان‌ها را هم می‌دهد. برنامه فقط عنوان و دکمه‌های اعلان سرویس ویندسکرایب را پردازش می‌کند. لغو مجوز از تنظیمات اعلان اندروید ممکن است.\n\nدر حالت خواندن، فقط وضعیت ثبت می‌شود. در حالت بازیابی، برنامه می‌تواند حتی پس از قطع دستی، تا سه بار از دکمهٔ اتصال یا تلاش مجدد خود ویندسکرایب استفاده کند. کنترل مستقیم از دسترس‌پذیری استفاده می‌کند.",15,ink,Color.WHITE,true);
+ button("کنترل مستقیم Windscribe",mint,v->directUI());label("برای اسکن مستقیم از دسترس‌پذیری و برای نمایش پیشرفت از مجوز ارسال اعلان استفاده می‌شود. خواندن اعلان‌ها اختیاری است. هر سنجش مستقیم پنج درخواست کوتاه و یک دانلود ۸ تا ۶۴ کیلوبایتی از Cloudflare دارد. این سرویس نشانی اینترنتی شما را می‌بیند. نتایج روی گوشی می‌ماند. برای مقایسهٔ تکرار آی‌پی در پنج سنجش اخیر یک اثر انگشت محلی از آن ذخیره می‌شود. این عدد نشان‌دهندهٔ خرید آی‌پی ثابت نیست.\n\nپایش دوره‌ای در زمان مناسب اندروید، هنگام فعال بودن VPN اجرا می‌شود. در حالت دستی برنامه در پس‌زمینه آزمون جدیدی آغاز نمی‌کند.\n\nاتصال اختیاری به ویندسکرایب از مسیر دسترسی به اعلان‌هاست. این مجوز اندروید گسترده است و امکان دیدن محتوای دیگر اعلان‌ها را هم می‌دهد. برنامه فقط عنوان و دکمه‌های اعلان سرویس ویندسکرایب را پردازش می‌کند. لغو مجوز از تنظیمات اعلان اندروید ممکن است.\n\nدر حالت خواندن، فقط وضعیت ثبت می‌شود. در حالت بازیابی، برنامه می‌تواند حتی پس از قطع دستی، تا سه بار از دکمهٔ اتصال یا تلاش مجدد خود ویندسکرایب استفاده کند. کنترل مستقیم از دسترس‌پذیری استفاده می‌کند.",15,ink,Color.WHITE,true);
  CheckBox bg=option("پایش دوره‌ای در پس‌زمینه",prefs.getBoolean("bg",false));
  CheckBox read=option("خواندن وضعیت از اعلان ویندسکرایب",prefs.getBoolean("link",false));
  CheckBox auto=option("اجازهٔ درخواست اتصال مجدد",prefs.getBoolean("auto",false));
@@ -381,11 +381,11 @@ public class Main extends Activity {
  network.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"همراه اول","ایرانسل","رایتل","شاتل موبایل","آسیاتک","مخابرات","مبین‌نت","آپتل","سامانتل","شاتل","های‌وب","پارس آنلاین"}));
  network.setOnClickListener(v->network.showDropDown());network.setText(ds().getString("alias:"+detected,detected),false);
  form.setPadding(dp(18),dp(8),dp(18),dp(8));form.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);if(!inventory&&replay==-1)tileText(form,ds().getBoolean("first",false)?"توقف روی اولین موفقیت • اتصال حفظ می‌شود":"ادامه تا پایان صف",16,ds().getBoolean("first",false)?mint:gray,true);tileText(form,"ذخیرهٔ مسیرهای موفق برای",15,gray,true);network.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);network.setBackground(fill(paper));network.setPadding(dp(12),dp(12),dp(12),dp(12));form.addView(network);form.addView(key);ScrollView body=new ScrollView(this);body.addView(form);
- tileText(form,"اتصال و تنظیمات تغییر می‌کنند. بین آزمون‌ها ممکن است ترافیک خارج از VPN عبور کند. هر سنجش حدود ۶۴ کیلوبایت از Cloudflare دریافت می‌کند و این سرویس آی‌پی خروجی را می‌بیند. برای توقف از اعلان استفاده کنید. Windscribe را روی صفحه نگه دارید.",14,gray,true);new AlertDialog.Builder(this).setView(body).setTitle((replay==-2||replay==-3)?"اجرای مسیر ذخیره‌شده":resume?"ادامهٔ صف قبلی":ds().getInt("total",0)>0?"جایگزینی صف و نتایج قبلی":"شروع اسکن").setNegativeButton("انصراف",null).setPositiveButton("شروع",(d,w)->{
+ tileText(form,"اتصال و تنظیمات تغییر می‌کنند. بین آزمون‌ها ممکن است ترافیک خارج از VPN عبور کند. هر سنجش سرعت بین ۸ تا ۶۴ کیلوبایت از Cloudflare دریافت می‌کند و این سرویس آی‌پی خروجی را می‌بیند. برای توقف از اعلان استفاده کنید. Windscribe را روی صفحه نگه دارید.",14,gray,true);new AlertDialog.Builder(this).setView(body).setTitle((replay==-2||replay==-3)?"اجرای مسیر ذخیره‌شده":resume?"ادامهٔ صف قبلی":ds().getInt("total",0)>0?"جایگزینی صف و نتایج قبلی":"شروع اسکن").setNegativeButton("انصراف",null).setPositiveButton("شروع",(d,w)->{
  if(Direct.working||Engine.running()||busy||importing){toast("عملیات دیگری فعال است");return;}
  String alias=network.getText().toString().trim();if(alias.isEmpty())alias="عمومی";ds().edit().putString("profile54",alias).putString("alias:"+detected,alias).putInt("replay",replay).putBoolean("once",key.isChecked()).apply();
  if(Direct.service==null){accessPage();return;}try{if(!Direct.begin(resume,inventory)){toast("سرویس آماده نیست");accessPage();return;}startActivity(i);}catch(Exception x){Direct.stopScan();toast("باز کردن برنامه ممکن نشد");}}).show();}
- static final String[] PRIORITIES={"متعادل","سرعت","پایداری","ثبات آی‌پی"};
+ static final String[] PRIORITIES={"متعادل","دانلود","پایداری","ثبات آی‌پی","بازی","استریم","وب‌گردی","کم‌مصرف"};
  boolean dashboard,resultsPage,settingsPage,wasRunning,wasReady;
  ProgressBar meter;
  TextView totals;
@@ -559,7 +559,7 @@ public class Main extends Activity {
   label("⚠  بار اول دستی وصل شوید. هر دو برنامه باز بمانند و Windscribe روی صفحه باشد. گوشی را قفل نکنید.",14,0xff784600,0xfffff1ce,true);
   firstSuccessCard();scanCard();recoveryCard();if(total>cursor)button("ادامهٔ اسکن   •   "+(total-cursor)+" آزمون باقی مانده",mint,v->launchScan(true,false,-1));
   if(p.getInt("success",0)>0)button("اتصال به بهترین مسیر",mint,v->connectBest(false));
-  label("ابزارها",18,ink,0,true);
+  label("ابزارها",18,ink,0,true);button("عملکرد موتور اسکن",violet,v->benchPage());button("آمار شبکه و تبادل اختیاری",ink,v->insights());
   button("مدیریت صف و نتایج",gray,v->queuePage());
   pairButtons("سنجش دستی",v->home(),"آموزش و راهنما",v->guidePage());
  }
@@ -579,7 +579,7 @@ public class Main extends Activity {
     String line;while((line=br.readLine())!=null){
      org.json.JSONObject o=new org.json.JSONObject(line);double score=o.optDouble("score",0);
      if(!Rank.match(Live.text(o),q,true,score)||o.optInt("index",-1)<0)continue;
-     double value=priority==1?o.optDouble("speed",0):priority==2?o.optInt("replies")/(double)Math.max(1,o.optInt("probes",3)):priority==3?o.optInt("ip",-1):score;
+     double value=priority==1?o.optDouble("speed",0):priority==2?o.optInt("replies")/(double)Math.max(1,o.optInt("probes",3)):priority==3?o.optInt("ip",-1):Live.rank(o,priority);
      if(value<0)continue;
      if(value>high||value==high&&score>tie){winner=o;high=value;tie=score;}
     }
@@ -610,7 +610,7 @@ public class Main extends Activity {
    }catch(Exception e){runOnUiThread(()->{button.setEnabled(true);toast("فهرست دریافت یا تأیید نشد. فهرست قبلی حفظ شد.");});}
   },"WindSmartCatalog").start();
  }
- static final String[] SCHEMES={"پیشنهادی","تصادفی","دور کامل"};
+ static final String[] SCHEMES={"پیشنهادی","تصادفی","دور کامل","سریع • سابقهٔ شبکه","هوشمند • تطبیقی","پیش‌بینی • چندمرحله‌ای","Ultra • سریع و دقیق"};
  static final String[] OPTIONS={"here","countries","proto","port","scheme54","tweak","preset","routing","tls","priority","samples","waitWindow","first","watch","qualitySwitch"};
  ScanOrder.Plan preview(){
   return ScanOrder.plan(ServerCatalog.read(this),Direct.PROTOCOLS,Direct.PORTS,ds().getAll());
@@ -619,6 +619,61 @@ public class Main extends Activity {
   try{preview();return true;}catch(IllegalArgumentException e){
    new AlertDialog.Builder(this).setTitle("فیلترها را بررسی کنید").setMessage(e.getMessage()).setNegativeButton("بستن",null).setPositiveButton("تنظیمات اسکن",(d,w)->scanOptions()).show();return false;
   }
+ }
+ void audit7(SharedPreferences b,String key){
+  String snapshot=b.getString(key,"");
+  android.widget.LinearLayout layout=new android.widget.LinearLayout(this);layout.setOrientation(1);layout.setPadding(34,12,34,12);
+  android.widget.EditText[] a=new android.widget.EditText[4];
+  String[] hints={"نتایج بررسی‌شده","تعداد نتایج اشتباه","تعویض‌های بررسی‌شده","تعداد تعویض غیرضروری"};
+  for(int i=0;i<4;i++){a[i]=new android.widget.EditText(this);a[i].setHint(hints[i]);a[i].setInputType(2);a[i].setTextDirection(4);layout.addView(a[i]);}
+  android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(layout);
+  android.app.AlertDialog d=new android.app.AlertDialog.Builder(this).setTitle("بازبینی دستی آخرین اجرا").setView(scroll).setPositiveButton("ثبت",null).setNegativeButton("انصراف",null).show();
+  d.getButton(-1).setOnClickListener(v->{
+   int[] n=new int[4];for(int i=0;i<4;i++)try{n[i]=Integer.parseInt(a[i].getText().toString());if(n[i]<0)throw new NumberFormatException();}catch(Exception e){a[i].setError("عدد وارد کنید");return;}
+   if(n[1]>n[0]||n[3]>n[2]){d.setTitle("تعداد خطا بیشتر از تعداد بررسی است");return;}
+   if(snapshot.equals(b.getString(key,"")))b.edit().putString(key,snapshot.split("\nبازبینی دستی")[0]+"\nبازبینی دستی • خطا "+n[1]+" از "+n[0]+" • تعویض غیرضروری "+n[3]+" از "+n[2]).apply();
+   d.dismiss();benchPage();
+  });
+ }
+ void benchPage(){
+  page("عملکرد موتور اسکن");
+  String net=ds().getString("profile54","عمومی");
+  SharedPreferences b=getSharedPreferences("bench7",0);
+  label(net,18,Color.WHITE,ink,true);
+  for(String key:new String[]{"ultra:","new:","classic:"}){
+   label(key.equals("ultra:")?"آخرین اجرای Ultra":key.equals("new:")?"آخرین اجرای پیش‌بینی":"آخرین اجرای سایر حالت‌ها",18,ink,0,true);
+   label(b.getString(key+net,"هنوز آزمونی در این حالت ثبت نشده است."),15,ink,Color.WHITE,true);if(b.contains(key+net))button("بازبینی دستی",ink,v->audit7(b,key+net));
+  }
+  label("آمار هر اجرا از پایان اسکن به‌روز می‌شود. برای مقایسه، فیلترها و اینترنت را ثابت نگه دارید. دادهٔ سنجش شامل سربار VPN نیست. تغییر نتیجهٔ بازآزمایی، به‌تنهایی نشانهٔ خطا نیست.",14,gray,Color.WHITE,true);
+  button("آمار و انتقال تجربه",ink,v->insights());
+ }
+ void insights(){
+  page("آمار شبکه");
+  String net=ds().getString("profile54","عمومی");
+  label("آخرین اینترنت   •   "+net,17,Color.WHITE,ink,true);
+  label("پروتکل و پورت، موفق از کل، میانگین زمان اتصال، سرعت، پاسخ وب و کران پایین ویلسون ۹۵٪ نرخ موفقیت. این شاخص توصیفی است و اتصال آینده را تضمین نمی‌کند. مدت پایش تا رویداد بازیابی به ثانیه ثبت می‌شود.",14,gray,Color.WHITE,true);
+  TextView info=label("…",14,ink,Color.WHITE,false);
+  new Thread(()->{
+   try(Insights db=new Insights(getApplicationContext())){
+    String report=db.report(net);runOnUiThread(()->{if(info.getParent()!=null)info.setText(report);});
+   }catch(Exception e){runOnUiThread(()->info.setText("خواندن تاریخچه ممکن نشد"));}
+  }).start();
+  label("تبادل دستی • هیچ داده‌ای خودکار ارسال نمی‌شود. خروجی شامل پروتکل، پورت و تعداد کل و موفق برای موارد با حداقل پنج آزمون است. برای ترکیب چند گزارش WS1 آن‌ها را در سطرهای جدا زیر هم وارد کنید. ورود جدید جای قبلی را می‌گیرد و فقط روی ترتیب سریع و هوشمند همین اینترنت اثر محدود دارد.",14,gray,Color.WHITE,true);
+  EditText data=new EditText(this);data.setHint("WS1");data.setTextDirection(View.TEXT_DIRECTION_LTR);data.setTextColor(ink);data.setMaxLines(8);data.setBackground(fill(Color.WHITE));data.setPadding(dp(12),dp(10),dp(12),dp(10));put(data,-2);
+  button("نمایش آمار برای کپی",ink,v->{try(Insights db=new Insights(this)){String text=db.export(net);if(text.length()<=4){toast("هنوز نمونه کافی نیست");return;}data.setText(text);data.selectAll();}catch(Exception e){toast("خطای خواندن آمار");}});
+  button("استفاده از آمار واردشده",violet,v->{try{String text=data.getText().toString().replace("\r","").trim();Adaptive.parse(text,Direct.PROTOCOLS,Direct.PORTS);ds().edit().putString("community:"+net,text).apply();toast("آمار همین شبکه ذخیره شد");}catch(Exception e){toast("قالب آمار معتبر نیست");}});
+  label("انتقال شخصی WS2",18,ink,0,true);
+  label("گزارش مسیر شامل شناسهٔ قابل تطبیق سرور و پروتکل و پورت و شمارش آزمون‌هاست. فایل را خصوصی نگه دارید. فقط روی حالت پیش‌بینی اثر دارد. برای وارد کردن، متن را در کادر بالا جای‌گذاری کنید.",14,ink,Color.WHITE,true);
+  button("نمایش مسیرها برای انتقال",ink,v->{
+   new Thread(()->{try(Insights db=new Insights(getApplicationContext())){
+    String text=db.exchange(net);runOnUiThread(()->{if(!data.isAttachedToWindow())return;if(text.length()<=4){toast("هنوز مسیر موفقی ثبت نشده");return;}data.setText(text);data.selectAll();data.requestFocus();data.requestRectangleOnScreen(new Rect(0,0,data.getWidth(),dp(50)));});
+   }catch(Exception e){runOnUiThread(()->toast("خواندن مسیرها ممکن نشد"));}}).start();
+  });
+  button("ورود مسیرهای دستگاه دیگر",violet,v->{try{
+   String text=data.getText().toString().replace("\r","").trim();int n=Scout.parse(text).size();ds().edit().putString("routes7:"+net,text).apply();toast(n+" سابقه برای این شبکه ثبت شد");
+  }catch(Exception e){toast("گزارش WS2 معتبر نیست");}});
+  button("حذف مسیرهای واردشده",gray,v->{ds().edit().remove("routes7:"+net).apply();data.setText("");toast("گزارش WS2 پاک شد");});
+  button("حذف آمار واردشده",gray,v->{ds().edit().remove("community:"+net).apply();data.setText("");toast("آمار واردشده حذف شد");});
  }
  void scanCard(){
   SharedPreferences p=ds();
@@ -670,7 +725,7 @@ public class Main extends Activity {
   label("۱   ترتیب و هدف",18,ink,0,true);
   menu("ترتیب اسکن","scheme54",SCHEMES);menu("اولویت مسیرها","priority",PRIORITIES);
   label("در دور کامل، هر ترکیب روی تمام سرورها بررسی می‌شود. ترتیب تصادفی، مکان‌ها و پورت‌ها را به هم می‌زند.",14,gray,0,true);
-  label("۲   انتخاب مکان",18,ink,0,true);
+  label("پیش‌بینی • ابتدا ۵ مسیر، سپس ۱۵، ۴۰ و ۱۰۰ مسیر با توجه به سابقه و شرایط و بعد ادامهٔ کل صف. مسیر نامشخص یک بار دیگر بررسی می‌شود.",14,ink,Color.WHITE,true);label("سریع و هوشمند ابتدا سابقهٔ همان شبکه را بررسی می‌کنند. در ۵۱۲ آزمون اول، هوشمند اولویت را با نتایج تازه تغییر می‌دهد. کم‌مصرف از نمونهٔ کوچک‌تر استفاده می‌کند. ترتیب‌های قبلی تغییری ندارند.",14,gray,Color.WHITE,true);label("۲   انتخاب مکان",18,ink,0,true);
   CheckBox here=option("فقط سرور فعلی",ds().getBoolean("here",false));
   EditText places=input("کشور، شهر یا نام سرور به انگلیسی","countries");
   TextView countries=button("انتخاب چند کشور یا منطقه",gray,v->{
@@ -716,7 +771,7 @@ public class Main extends Activity {
  label("اعلان WindSmart را باز کنید و آن را گسترش دهید تا مسیر، پورت، تنظیم و تعداد موفق‌ها را ببینید. برای توقف، اعلان را گسترش دهید و «توقف اسکن» را بزنید. پس از بررسی، نوار اعلان را ببندید.",14,ink,Color.WHITE,true);button("تنظیمات اعلان زنده",gray,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception x){toast("اعلان WindSmart را از تنظیمات گوشی فعال کنید");}});
  label("از اعلان، «فقط موفق» یا «فیلتر» را بزنید. مثلاً Athens UDP یا 443 را بفرستید. برای حذف جستجو * بفرستید. سه نتیجهٔ اخیر مطابق فیلتر نمایش داده می‌شوند. فیلتر صف آزمون را تغییر نمی‌دهد.",14,ink,Color.WHITE,true);
  label("اگر پیام Switch to Auto ظاهر شد، تأیید یا لغو نکنید. اگر پیام مانع ادامه شد، بعد از برگشت به صفحهٔ اصلی Windscribe، ادامهٔ اسکن را بزنید.",15,ink,Color.WHITE,true);}
- void directRows(int offset){
+ volatile long rowsGeneration8;void directRows(int offset){final long generation8=++rowsGeneration8;
  header();selectTab(1);label("نتایج آزمون‌ها",22,ink,0,true);resultsPage=true;directPage=true;directBanner=label("",15,ink,Color.WHITE,true);stats();
  pairButtons("همهٔ مسیرها",v->quickRows(false),"فقط موفق‌ها",v->quickRows(true));
  menu("اولویت رتبه و بازیابی","priority",PRIORITIES);column.getChildAt(column.getChildCount()-1).setTag("results");final int priority=ds().getInt("priority",0); input("جستجوی شهر، پروتکل، پورت یا تنظیم","filter");option("فقط موفق‌ها",ds().getBoolean("passed",false)).setOnCheckedChangeListener((b,x)->{ds().edit().putBoolean("passed",x).apply();directRows(0);});button("اعمال فیلتر و به‌روزرسانی",violet,v->directRows(0));
@@ -725,11 +780,11 @@ public class Main extends Activity {
  LinearLayout target=column;TextView loading=label("در حال خواندن…",14,gray,0,true);ArrayList<org.json.JSONObject> rows=new ArrayList<>();
  new Thread(()->{
  try(BufferedReader br=new BufferedReader(new InputStreamReader(new FileInputStream(Direct.results(this)),"UTF-8"))){
- Comparator<org.json.JSONObject> cmp=Comparator.comparingDouble((org.json.JSONObject x)->Live.rank(x,priority)).thenComparingInt(x->x.optInt("index"));PriorityQueue<org.json.JSONObject> pool=new PriorityQueue<>(cmp);String s;while((s=br.readLine())!=null){org.json.JSONObject o=new org.json.JSONObject(s);
+ Comparator<org.json.JSONObject> cmp=Comparator.comparingDouble((org.json.JSONObject x)->Live.rank(x,priority)).thenComparingInt(x->x.optInt("index"));PriorityQueue<org.json.JSONObject> pool=new PriorityQueue<>(cmp);String s;while((s=br.readLine())!=null){if(generation8!=rowsGeneration8)return;org.json.JSONObject o=new org.json.JSONObject(s);
  if(!Rank.match(Live.text(o),filter,passed,o.optDouble("score",0)))continue;
  pool.add(o);if(pool.size()>offset+41)pool.poll();}ArrayList<org.json.JSONObject> sorted=new ArrayList<>(pool);sorted.sort(cmp.reversed());if(sorted.size()>offset)rows.addAll(sorted.subList(offset,sorted.size()));}
  catch(FileNotFoundException ignored){}catch(Exception e){runOnUiThread(()->toast("خواندن برخی نتایج ممکن نشد"));}
- runOnUiThread(()->{if(isDestroyed()||isFinishing()||loading.getParent()!=target)return;loading.setText(rows.isEmpty()?"نتیجه‌ای برای نمایش نیست":"نتایج به ترتیب امتیاز");
+ runOnUiThread(()->{if(isDestroyed()||isFinishing()||generation8!=rowsGeneration8||column!=target||loading.getParent()!=target)return;loading.setText(rows.isEmpty()?"نتیجه‌ای برای نمایش نیست":"نتایج به ترتیب امتیاز");
  for(int k=0;k<Math.min(40,rows.size());k++){org.json.JSONObject o=rows.get(k);boolean ok=o.optDouble("score")>0;
  LinearLayout parent=column,box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(12),dp(12),dp(12),0);
  GradientDrawable surface=fill(Color.WHITE);surface.setStroke(dp(1),ok?0xff95dfbf:0xffe0e4ef);box.setBackground(surface);put(box,-2);column=box;
@@ -742,6 +797,9 @@ public class Main extends Activity {
  String latency=o.optInt("replies")>0?String.format(Locale.US,"%.0f ms",o.optDouble("ms")):"— ms";
  TextView metrics=label(rate+"    •    "+latency+"    •    "+o.optInt("replies")+"/"+o.optInt("probes",3),15,ink,paper,false);metrics.setGravity(Gravity.CENTER);
  int checks=o.optInt("checks"),pct=o.optInt("ip",-1);String details="ثبات آی‌پی   •   "+(pct<0?"اندازه‌گیری نشد":pct+"٪ بدون تغییر   •   "+Math.round(checks*pct/100f)+" از "+checks+" مقایسه");
+ if(o.optInt("confidence",-1)>=0)details+="\nکران اطمینان سابقهٔ مسیر  "+o.optInt("confidence")+"٪";if(o.optLong("connectMs")>0)details+=String.format(Locale.US,"\nزمان اتصال  %.2f s",o.optLong("connectMs")/1000.0);
+ if(o.optDouble("jitter",-1)>=0)details+=String.format(Locale.US,"\nنوسان پاسخ وب  %.0f ms",o.optDouble("jitter"));
+ if(o.optInt("distinct")>0){details+="\n"+(checks+1)+" اتصال • "+o.optInt("distinct")+" آی‌پی متفاوت • "+(checks<4?"نمونهٔ محدود":"بررسی کوتاه‌مدت");if(o.optLong("ipChange")>0)details+="\nآخرین تغییر مشاهده‌شده "+android.text.format.DateFormat.format("HH:mm:ss",o.optLong("ipChange"));}if(ok)details+="\nعدم پاسخ وب "+Math.round(100-100.0*o.optInt("replies")/Math.max(1,o.optInt("probes",5)))+"٪";
  if(o.has("elapsedMs"))details+=String.format(Locale.US,"\nزمان آزمون   •   %.1f ثانیه",o.optLong("elapsedMs")/1000.0);
  if(!o.optString("actual").isEmpty())details+="\nاتصال گزارش‌شده   •   "+o.optString("actual");
  label(details,14,gray,0,true);
@@ -750,3 +808,5 @@ public class Main extends Activity {
  if(rows.size()>40)button("صفحهٔ بعد",ink,v->directRows(offset+40));});}).start();}
  
 }
+
+

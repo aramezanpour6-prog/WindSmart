@@ -64,7 +64,7 @@ final class ScanOrder { static boolean finishAttempt(int replay,boolean first,do
   if(!preset.isEmpty()&&!preset.matches("[A-K]"))throw new IllegalArgumentException("یک تنظیم از A تا K انتخاب کنید.");
   out.variants=combinations(preset.isEmpty()?tweak:4,preset,number(p,"routing",1),number(p,"tls",1));
   if(out.size()<1||out.size()>Integer.MAX_VALUE)throw new IllegalArgumentException("اندازهٔ صف معتبر نیست.");
-  out.order=scheme==2?2:scheme+3;
+  out.order=scheme==2?2:scheme==1?4:3;
   return out;
  }
  static int number(Map<String,?> p,String key,int def){return p.get(key) instanceof Integer?(Integer)p.get(key):def;}
@@ -94,4 +94,5 @@ final class ScanOrder { static boolean finishAttempt(int replay,boolean first,do
   return ordered;
  }
 }
+
 
