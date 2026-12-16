@@ -10,9 +10,9 @@ final class ScanOrder { static boolean finishAttempt(int replay,boolean first,do
    String place=fields[0]+"|"+fields[1]+" "+fields[2];
    all.add(place);
    if(filter.trim().isEmpty())selected.add(place);
-   else for(String x:filter.toLowerCase(Locale.ROOT).split("[,،]")){
+   else for(String x:filter.toLowerCase(Locale.ROOT).split("[,،;؛]")){
     String term=x.trim();
-    if(!term.isEmpty()&&(fields[0].toLowerCase(Locale.ROOT).contains(term)||fields[1].toLowerCase(Locale.ROOT).contains(term)||fields[2].toLowerCase(Locale.ROOT).contains(term)))selected.add(place);
+    if(!term.isEmpty()&&(fields[0].toLowerCase(Locale.ROOT).contains(term)||fields[1].toLowerCase(Locale.ROOT).contains(term)||fields[2].toLowerCase(Locale.ROOT).contains(term)||place.replace("|"," ").toLowerCase(Locale.ROOT).contains(term)))selected.add(place);
    }
   }
   if(all.isEmpty()||all.size()!=catalog.length)throw new IllegalArgumentException("Catalog incomplete");
@@ -22,7 +22,7 @@ final class ScanOrder { static boolean finishAttempt(int replay,boolean first,do
   StringBuilder b=new StringBuilder();
   for(char c:input.toCharArray())if(Character.isDigit(c))b.append(Character.digit(c,10));else b.append(c);
   Set<String> unique=new LinkedHashSet<>();
-  for(String item:b.toString().trim().split("[,،\\s]+"))if(!item.isEmpty())unique.add(item);
+  for(String item:b.toString().trim().split("[,،;؛\\s]+"))if(!item.isEmpty())unique.add(item);
   return new ArrayList<>(unique);
  }
  static ArrayList<String> combinations(int tweak,String preset,int routing,int tls){
@@ -38,6 +38,36 @@ final class ScanOrder { static boolean finishAttempt(int replay,boolean first,do
     for(String config:configs)out.add(config+"|"+path+"|"+pad);
   return out;
  }
+ static final class Plan {
+  ArrayList<String> places,modes,variants;
+  int order;
+  long size(){return (long)places.size()*modes.size()*variants.size();}
+ }
+ static Plan plan(String[] catalog,String[] protocols,String[] portsByMode,Map<String,?> p){
+  Plan out=new Plan();
+  String area=p.get("countries") instanceof String?((String)p.get("countries")).trim():"";
+  out.places=Boolean.TRUE.equals(p.get("here"))?new ArrayList<>(Collections.singletonList("Windscribe|@current")):locations(catalog,area);
+  if(out.places.isEmpty())throw new IllegalArgumentException("مکانی پیدا نشد. کشور را از فهرست انتخاب کنید یا نام شهر را انگلیسی بنویسید.");
+  int proto=number(p,"proto",0),scheme=number(p,"scheme54",0);
+  List<String> selected=ports(p.get("port")==null?"":p.get("port").toString());
+  ArrayList<String> pairs=new ArrayList<>();
+  for(int i=0;i<protocols.length;i++)if(proto==0||proto==i+1)
+   for(String port:portsByMode[i].split(","))if(selected.isEmpty()||selected.contains(port))pairs.add(protocols[i]+":"+port);
+  for(String port:selected)if(!pairs.stream().anyMatch(m->m.endsWith(":"+port)))throw new IllegalArgumentException("پورت "+port+" برای این پروتکل در دسترس نیست. پورت را از فهرست انتخاب کنید.");
+  if(pairs.isEmpty())throw new IllegalArgumentException("پروتکل یا پورت معتبر انتخاب کنید.");
+  out.modes=interleave(pairs);
+  if(!selected.isEmpty())out.modes.sort(Comparator.comparingInt(m->selected.indexOf(m.split(":")[1])));
+  else if(scheme==0)out.modes.sort(Comparator.comparingInt(ScanOrder::priority));
+  int tweak=number(p,"tweak",0);
+  String preset=p.get("preset")==null?"":p.get("preset").toString().trim().toUpperCase(Locale.ROOT);
+  if(tweak!=4&&tweak!=0)preset="";
+  if(!preset.isEmpty()&&!preset.matches("[A-K]"))throw new IllegalArgumentException("یک تنظیم از A تا K انتخاب کنید.");
+  out.variants=combinations(preset.isEmpty()?tweak:4,preset,number(p,"routing",1),number(p,"tls",1));
+  if(out.size()<1||out.size()>Integer.MAX_VALUE)throw new IllegalArgumentException("اندازهٔ صف معتبر نیست.");
+  out.order=scheme==2?2:scheme+3;
+  return out;
+ }
+ static int number(Map<String,?> p,String key,int def){return p.get(key) instanceof Integer?(Integer)p.get(key):def;}
  static int priority(String m){
   if(m.equalsIgnoreCase("WireGuard:80"))return 0;
   if(m.equalsIgnoreCase("WireGuard:53"))return 1;

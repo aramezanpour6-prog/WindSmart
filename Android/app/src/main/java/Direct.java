@@ -36,8 +36,8 @@ public final class Direct extends AccessibilityService {
  static volatile int pending;
  SharedPreferences store;
  boolean first,continueOn,watch,notification;
- int proto,tweak,routing;
- String selectedPort,locationFilter,presetFilter;
+
+
  String lastStage="";
  long lastNote;
  ArrayList<String> places=new ArrayList<>(),modes=new ArrayList<>(),variants=new ArrayList<>();
@@ -395,13 +395,7 @@ public final class Direct extends AccessibilityService {
   return new ArrayList<>(found);}
  void select(String field,String wanted){options(field,wanted);}
  void anti(){step("تنظیم Anti-Censorship");click(find("Anti-censorship Settings").text("Anti-censorship Settings"));delay(250);find("Protocol Tweaks");}
- void planModes(){
-  for(int i=0;i<PROTOCOLS.length;i++){
-   if(proto!=0&&proto!=i+1)continue;
-   for(String p:PORTS[i].split(","))if(selectedPort.isEmpty()||ScanOrder.ports(selectedPort).contains(p))modes.add(PROTOCOLS[i]+":"+p);
-  }
-  if(modes.isEmpty())throw new Halt("این پورت برای پروتکل انتخابی در فهرست نیست.");
- } static boolean near(N a,N b){return Math.abs(a.box.centerY()-b.box.centerY())<=Math.max(14,Math.min(a.box.height(),b.box.height()));}
+ static boolean near(N a,N b){return Math.abs(a.box.centerY()-b.box.centerY())<=Math.max(14,Math.min(a.box.height(),b.box.height()));}
  static String rowText(Tree t,N row){
   if(!row.text.isEmpty())return row.text;
   for(N x:t.all)if(x!=row&&near(x,row)&&!x.text.isEmpty()&&x.text.matches(".*[A-Za-z].*")&&x.box.left<row.box.right)return x.text;
@@ -603,9 +597,6 @@ public final class Direct extends AccessibilityService {
   try{
    catalog=ServerCatalog.read(this);fixedMode=fixedVariant=fixedReadback=roundInfo="";orderVersion=ScanOrder.BY_LOCATION;manualPause=false;canDelete=store.getBoolean("once",false);store.edit().remove("once").apply();matches.clear();hits=0;liveSummary="";route=pair=variant=verifiedVariant="";position=totalJobs=0;keepScreen();step("آماده‌سازی اسکن");top.clear();savedRoutes.clear();places.clear();modes.clear();variants.clear();
    first=store.getBoolean("first",false);watch=store.getBoolean("watch",false);
-   proto=store.getInt("proto",0);tweak=store.getInt("tweak",0);routing=store.getInt("routing",1);
-   selectedPort=store.getString("port","");locationFilter=lower(store.getString("countries",""));presetFilter=lower(store.getString("preset",""));
-   int tls=store.getInt("tls",1);
    for(int i=0;i<50&&!inApp();i++)delay(250);if(!inApp())throw new Halt("صفحهٔ Windscribe پیدا نشد. آن را باز و قفل گوشی را باز نگه دارید. اگر مشکل ادامه داشت از تب دسترسی، سرویس را بررسی کنید.");
    home();manualPause=true;int index=0;
    if(replay==-2||replay==-3){
@@ -627,16 +618,16 @@ public final class Direct extends AccessibilityService {
     }catch(FileNotFoundException ignored){}
     index=store.getInt("cursor",0);start=now()-store.getLong("duration",0);
    }else{
-    if(store.getBoolean("here",false))places.add(currentSite(home()));
-    else places=ScanOrder.locations(catalog,locationFilter);
-    if(places.isEmpty())throw new Halt("نام کشور یا شهر با فهرست مطابقت ندارد.");
-    planModes();modes=ScanOrder.interleave(modes);List<String> selected=ScanOrder.ports(selectedPort);if(!selected.isEmpty()){for(String p:selected)if(!modes.stream().anyMatch(v->v.endsWith(":"+p)))throw new Halt("پورت انتخابی برای این پروتکل وجود ندارد • "+p);modes.sort(Comparator.comparingInt(v->selected.indexOf(v.split(":")[1])));}
-    int scheme=store.getInt("scheme54",0);
-    orderVersion=scheme==2?2:scheme+3;
-    if(scheme==0&&selected.isEmpty())modes.sort(Comparator.comparingInt(ScanOrder::priority));
-    if(scheme==1){Collections.shuffle(places);Collections.shuffle(modes);}
-    variants=ScanOrder.combinations(tweak,presetFilter,routing,tls);
-    if(scheme==1)Collections.shuffle(variants);if(variants.isEmpty())throw new Halt("تنظیم معتبر A تا K انتخاب کنید.");    JSONObject saved=new JSONObject();saved.put("catalog54",true);saved.put("catalog52",true);saved.put("orderVersion",orderVersion);saved.put("places",new JSONArray(places));saved.put("modes",new JSONArray(modes));saved.put("variants",new JSONArray(variants));
+    ScanOrder.Plan plan;
+    try{plan=ScanOrder.plan(catalog,PROTOCOLS,PORTS,store.getAll());}catch(IllegalArgumentException x){throw new Halt(x.getMessage());}
+    places=plan.places;modes=plan.modes;variants=plan.variants;orderVersion=plan.order;
+    if(store.getBoolean("here",false)){
+     String site=currentSite(home());
+     if(site.contains("@current"))throw new Halt("نام سرور فعلی خوانده نشد. یک سرور مشخص انتخاب کنید.");
+     places.set(0,site);
+    }
+    if(orderVersion==4){Collections.shuffle(places);Collections.shuffle(modes);Collections.shuffle(variants);}
+    JSONObject saved=new JSONObject();saved.put("catalog54",true);saved.put("catalog52",true);saved.put("orderVersion",orderVersion);saved.put("places",new JSONArray(places));saved.put("modes",new JSONArray(modes));saved.put("variants",new JSONArray(variants));
     if(results(this).exists()&&!results(this).delete())throw new Halt("پاک‌سازی نتیجه‌های پیشین انجام نشد");
     store.edit().putString("plan",saved.toString()).putString("best","{}").putInt("cursor",0).putInt("success",0).putLong("duration",now()-start).commit();
    }
