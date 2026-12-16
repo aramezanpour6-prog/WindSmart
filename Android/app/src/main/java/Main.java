@@ -380,7 +380,7 @@ public class Main extends Activity {
  AutoCompleteTextView network=new AutoCompleteTextView(this);network.setHint("نام شبکه یا اپراتور");network.setSingleLine(true);
  network.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"همراه اول","ایرانسل","رایتل","شاتل موبایل","آسیاتک","مخابرات","مبین‌نت","آپتل","سامانتل","شاتل","های‌وب","پارس آنلاین"}));
  network.setOnClickListener(v->network.showDropDown());network.setText(ds().getString("alias:"+detected,detected),false);
- form.setPadding(dp(18),dp(8),dp(18),dp(8));form.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);tileText(form,"ذخیرهٔ مسیرهای موفق برای",15,gray,true);network.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);network.setBackground(fill(paper));network.setPadding(dp(12),dp(12),dp(12),dp(12));form.addView(network);form.addView(key);ScrollView body=new ScrollView(this);body.addView(form);
+ form.setPadding(dp(18),dp(8),dp(18),dp(8));form.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);if(!inventory&&(replay==-1||replay==-4))tileText(form,ds().getBoolean("first",false)?"توقف روی اولین موفقیت • اتصال حفظ می‌شود":"ادامه تا پایان صف",16,ds().getBoolean("first",false)?mint:gray,true);tileText(form,"ذخیرهٔ مسیرهای موفق برای",15,gray,true);network.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);network.setBackground(fill(paper));network.setPadding(dp(12),dp(12),dp(12),dp(12));form.addView(network);form.addView(key);ScrollView body=new ScrollView(this);body.addView(form);
  tileText(form,"اتصال و تنظیمات تغییر می‌کنند. بین آزمون‌ها ممکن است ترافیک خارج از VPN عبور کند. هر سنجش حدود ۶۴ کیلوبایت از Cloudflare دریافت می‌کند و این سرویس آی‌پی خروجی را می‌بیند. برای توقف از اعلان استفاده کنید. Windscribe را روی صفحه نگه دارید.",14,gray,true);new AlertDialog.Builder(this).setView(body).setTitle((replay==-2||replay==-3)?"اجرای مسیر ذخیره‌شده":resume?"ادامهٔ صف قبلی":ds().getInt("total",0)>0?"جایگزینی صف و نتایج قبلی":"شروع اسکن").setNegativeButton("انصراف",null).setPositiveButton("شروع",(d,w)->{
  if(Direct.working||Engine.running()||busy||importing){toast("عملیات دیگری فعال است");return;}
  if(replay==-4)all54();String alias=network.getText().toString().trim();if(alias.isEmpty())alias="عمومی";ds().edit().putString("profile54",alias).putString("alias:"+detected,alias).putInt("replay",replay==-4?-1:replay).putBoolean("once",key.isChecked()).apply();
@@ -436,7 +436,7 @@ public class Main extends Activity {
   button("ورود به صفحهٔ اسکن",mint,v->directUI());keyGuide();
  }
  void all54(){
-  ds().edit().putBoolean("defaults54",true).putBoolean("here",false).putBoolean("first",false).putString("countries","").putInt("proto",0).putString("port","").putInt("tweak",0).putString("preset","").putInt("routing",1).putInt("tls",1).apply();
+  ds().edit().putBoolean("defaults54",true).putBoolean("here",false).putString("countries","").putInt("proto",0).putString("port","").putInt("tweak",0).putString("preset","").putInt("routing",1).putInt("tls",1).apply();
  }
  boolean viewingNetwork;
  String activeNet;
@@ -490,7 +490,29 @@ public class Main extends Activity {
    }
    if(offset>0)button("صفحهٔ قبل",gray,v->library(net,offset-12,query));
   }
- } void directUI(){
+ } void firstSuccessCard(){
+  LinearLayout card=new LinearLayout(this);
+  card.setOrientation(LinearLayout.VERTICAL);card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+  card.setPadding(dp(15),dp(7),dp(15),dp(12));put(card,-2);
+  Switch toggle=new Switch(this);toggle.setText("توقف روی اولین موفقیت");
+  toggle.setTextDirection(View.TEXT_DIRECTION_RTL);toggle.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+  toggle.setTextSize(compact()?16:18);toggle.setTextColor(ink);toggle.setTypeface(Typeface.DEFAULT_BOLD);
+  toggle.setMinHeight(dp(50));toggle.setSwitchPadding(dp(12));toggle.setSwitchMinWidth(dp(48));toggle.setShowText(false);
+  toggle.setChecked(ds().getBoolean("first",false));card.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
+  TextView hint=tileText(card,"",14,gray,true);hint.setPadding(0,0,0,dp(2));
+  hint.setClickable(true);hint.setOnClickListener(v->toggle.performClick());
+  card.setOnClickListener(v->toggle.performClick());card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  Runnable render=()->{
+   boolean on=toggle.isChecked();
+   GradientDrawable bg=fill(on?0xffe1f8ef:Color.WHITE);bg.setStroke(dp(1),on?0xff55bca1:0xffcbd2ea);card.setBackground(bg);
+   toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(on?mint:gray));
+   toggle.setTrackTintList(android.content.res.ColorStateList.valueOf(on?0xff8dd9c0:0xffdce0ed));
+   hint.setTextColor(on?mint:gray);
+   hint.setText(on?"روشن  •  اولین مسیر موفق متصل می‌ماند و صف متوقف می‌شود.":"خاموش  •  پس از هر موفقیت، اتصال قطع و آزمون بعدی شروع می‌شود.");
+  };
+  render.run();toggle.setOnCheckedChangeListener((v,on)->{ds().edit().putBoolean("first",on).apply();render.run();});
+ }
+ void directUI(){
   prefs.edit().putBoolean("started46",true).apply();screen=false;status=null;header();directPage=true;dashboard=true;selectTab(0);
   boolean running=wasRunning=Direct.working,ready=wasReady=Direct.service!=null;
   SharedPreferences p=ds();int total=p.getInt("total",0),cursor=p.getInt("cursor",0);
@@ -506,7 +528,7 @@ public class Main extends Activity {
    label("برای ادامهٔ آزمون Windscribe باید روی صفحه باشد. از اعلان می‌توانید وضعیت و مسیر فعلی را ببینید.",15,ink,Color.WHITE,true);
    button("باز کردن Windscribe",violet,v->openClient());return;
   }
-  if(!installed)label("ابتدا برنامهٔ رسمی Windscribe را در همین پروفایل گوشی نصب و حساب را فعال کنید.",15,ink,Color.WHITE,true);
+  firstSuccessCard();if(!installed)label("ابتدا برنامهٔ رسمی Windscribe را در همین پروفایل گوشی نصب و حساب را فعال کنید.",15,ink,Color.WHITE,true);
   if(!ready)button("فعال‌سازی دسترس‌پذیری",violet,v->accessPage());
   else button("دسترس‌پذیری متصل است   •   مدیریت",mint,v->accessPage());
   label("⚠  بار اول دستی وصل شوید. هر دو برنامه باز بمانند و Windscribe روی صفحه باشد. گوشی را قفل نکنید.",14,0xff784600,0xfffff1ce,true);
@@ -518,7 +540,7 @@ public class Main extends Activity {
   String place=p.getBoolean("here",false)?"مکان فعلی":p.getString("countries","").isEmpty()?"همهٔ سرورها":p.getString("countries","");
   int protocol=p.getInt("proto",0);String port=p.getString("port","");
   label("اسکن با تنظیمات من",18,ink,0,true);
-  TextView summary=label(place+"   •   "+(protocol==0?"همهٔ پروتکل‌ها":Direct.PROTOCOLS[protocol-1])+"\n"+(port.isEmpty()?"همهٔ پورت‌ها":"پورت "+port)+"   •   "+(p.getBoolean("first",false)?"اولین موفقیت":"تا پایان")+"\n"+Direct.TYPES[p.getInt("tweak",0)]+"   •   اولویت "+PRIORITIES[p.getInt("priority",0)],15,ink,Color.WHITE,true);
+  TextView summary=label(place+"   •   "+(protocol==0?"همهٔ پروتکل‌ها":Direct.PROTOCOLS[protocol-1])+"\n"+(port.isEmpty()?"همهٔ پورت‌ها":"پورت "+port)+"\n"+Direct.TYPES[p.getInt("tweak",0)]+"   •   اولویت "+PRIORITIES[p.getInt("priority",0)],15,ink,Color.WHITE,true);
   summary.setOnClickListener(v->scanOptions());summary.setFocusable(true);
   pairButtons("ویرایش مسیر",v->scanOptions(),"شروع با فیلترها",v->launchScan(false,false,-1));
   if(p.getInt("success",0)>0)button("اتصال به بهترین مسیر",mint,v->connectBest(false));
@@ -595,7 +617,7 @@ public class Main extends Activity {
  label("مثلاً ۷۵٪ یعنی در سه مورد از چهار مقایسهٔ متوالی، آی‌پی عوض نشده است و خرید آی‌پی ثابت را نشان نمی‌دهد. برای اتصال‌های تکراری فقط آی‌پی از Cloudflare خوانده می‌شود و دانلود سرعت تکرار نمی‌شود. فقط برای مسیرهای موفق تکرار می‌شود.",14,gray,Color.WHITE,true);
  flag("هنگام خروج، تا پنج دقیقه منتظر بازگشت بمان","waitWindow",true);
  label("اسکن تا پایان صف ادامه دارد. مهلت هر تلاش اتصال ۴ ثانیه است. جابه‌جایی بین منوها، سنجش سرعت و اتصال‌های مجدد برای ثبات آی‌پی زمان جدا دارند.",15,ink,Color.WHITE,true);
- flag("توقف روی اولین اتصال موفق","first",false);
+ firstSuccessCard();
  label("پایش پس از اتصال",18,ink,0,true);flag("بازیابی خودکار پس از قطعی","watch",false);flag("تعویض هنگام افت شدید و مداوم کیفیت","qualitySwitch",false);label("بعد از اتصال به نتیجهٔ انتخابی یا اولین موفق، Windscribe را روی صفحه نگه دارید. صفحه در زمان پایش روشن می‌ماند. قطعی دوباره بررسی می‌شود و تعویض هنگام افت کیفیت اختیاری است و به سه سنجش ضعیف پیاپی با حداقل دو نشانه نیاز دارد. مسیرهای موفق همان کشور اول بررسی می‌شوند. سنجش اینترنت از Cloudflare و در صورت نیاز Google استفاده می‌کند. برای قطع دستی، ابتدا پایش را از اعلان متوقف کنید.",14,ink,Color.WHITE,true);
  button("ذخیره و بازگشت",violet,v->directUI());}
  void queuePage(){page("مدیریت صف");label("اسکن کامل جدید شامل "+ServerCatalog.read(this).length+" سرور است. ساخت صف نتایج قبلی را جایگزین می‌کند. موارد صف، برنامهٔ آزمون هستند و به معنی موفقیت نیستند.",14,gray,Color.WHITE,true);

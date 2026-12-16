@@ -1,6 +1,6 @@
 package app.windsmart.monitor;
 import java.util.*;
-final class ScanOrder {
+final class ScanOrder { static boolean finishAttempt(int replay,boolean first,double score){return replay>=0||(first&&score>0);}
  static final int BY_LOCATION=2;
  static ArrayList<String> locations(String[] catalog,String filter){
   LinkedHashSet<String> all=new LinkedHashSet<>(),selected=new LinkedHashSet<>();
@@ -64,3 +64,4 @@ final class ScanOrder {
   return ordered;
  }
 }
+

@@ -634,8 +634,8 @@ public final class Direct extends AccessibilityService {
     Result r;
     long trialStarted=now();try{r=attempt(j[0],j[1],j[2],grouped&&i%places.size()!=0);if(replay<0&&!first&&r.score>0){try{r=compareIP(j,r);}catch(Exception interrupted){r.status="موفق • بررسی آی‌پی ناتمام";r.elapsedMs=now()-trialStarted;saveResult(i,j,r);throw new Halt(cancelled?"متوقف شد • نتیجه ذخیره شد":"نتیجه ذخیره شد • "+interrupted.getMessage());}}}catch(Unavailable e){r=new Result();r.status=e.getMessage();}
     r.elapsedMs=now()-trialStarted;check();if(replay<0)saveResult(i,j,r);step(r.status);
-    if(replay>=0||first&&r.score>0){
-     end=r.score>0?"اتصال تأیید شد • "+display(j[0]):r.status;
+    if(ScanOrder.finishAttempt(replay,first,r.score)){
+     end=r.score>0?(replay<0?"توقف روی اولین موفقیت • ":"اتصال تأیید شد • ")+display(j[0]):r.status;
      roundInfo="";manualPause=false;if(r.score>0&&watch){top.put(i,r.score);guard(i,r.speed);}releaseScreen();complete=true;break;}
     if(i+1==total){disconnect();complete=true;end="اسکن کامل شد";}
    }
