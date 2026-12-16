@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="238" height="66" viewBox="0 0 238 66">
+<rect width="238" height="66" rx="15" fill="#5046d9"/>
+<circle cx="34" cy="33" r="21" fill="white" opacity=".13"/>
+<path d="M34 21v17m-7-7 7 7 7-7m-17 8v5h20v-5" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="white"><text x="66" y="29" font-size="17" font-weight="bold">Get Windows</text><text x="66" y="48" font-size="13">10 / 11   ·   EXE</text></g></svg>
