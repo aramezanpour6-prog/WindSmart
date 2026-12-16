@@ -562,7 +562,29 @@ public final class Direct extends AccessibilityService {
  static String display(String place){return place.replace("|"," • ").replace("@current","انتخاب فعلی");}
  int orderVersion=1;
  String fixedMode="",fixedVariant="",fixedReadback="",roundInfo="";
+ final HashMap<Integer,String[]> savedRoutes=new HashMap<>();
+ void loadSavedRoutes(){
+  String profile=store.getString("profile54","عمومی");
+  HashSet<String> seen=new HashSet<>();
+  for(int k:top.keySet())seen.add(Arrays.toString(job(k)));
+  try(Networks db=new Networks(this);android.database.Cursor rows=db.getReadableDatabase().rawQuery("SELECT place,mode,cfg,info FROM routes WHERE net=? ORDER BY rowid DESC LIMIT 500",new String[]{profile})){
+   while(rows.moveToNext()){
+    String[] j={rows.getString(0),rows.getString(1),rows.getString(2)};
+    if(!j[0].contains("|")||j[0].contains("@current")||!seen.add(Arrays.toString(j)))continue;
+    int id=totalJobs+savedRoutes.size();String info=rows.getString(3);
+    double rank=1;
+    try{
+     String[] parts=info.split("•");
+     double speed=Double.parseDouble(parts[0].trim().split(" ")[0]),ms=Double.parseDouble(parts[1].trim().split(" ")[0]);
+     int replies=Integer.parseInt(parts[2].trim().split("/")[0]);
+     rank=45*speed/(speed+3)+35*replies/5.0+20*200/(200+ms);
+    }catch(RuntimeException ignored){}
+    savedRoutes.put(id,j);top.put(id,rank);
+   }
+  }catch(android.database.sqlite.SQLiteException ignored){}
+ }
  String[] job(int index){
+  if(savedRoutes.containsKey(index))return savedRoutes.get(index);
   int[] idx=ScanOrder.at(index,places.size(),modes.size(),variants.size(),orderVersion);
   return new String[]{places.get(idx[0]),modes.get(idx[1]),variants.get(idx[2])};} void readArray(String s,ArrayList<String> dest)throws Exception{
   JSONArray a=new JSONArray(s);for(int i=0;i<a.length();i++)dest.add(a.getString(i));}
@@ -579,7 +601,7 @@ public final class Direct extends AccessibilityService {
  void runPlan(boolean inventory){
   int replay=store.getInt("replay",-1);String end="پایان بررسی";boolean complete=false;
   try{
-   catalog=ServerCatalog.read(this);fixedMode=fixedVariant=fixedReadback=roundInfo="";orderVersion=ScanOrder.BY_LOCATION;manualPause=false;canDelete=store.getBoolean("once",false);store.edit().remove("once").apply();matches.clear();hits=0;liveSummary="";route=pair=variant=verifiedVariant="";position=totalJobs=0;keepScreen();step("آماده‌سازی اسکن");top.clear();places.clear();modes.clear();variants.clear();
+   catalog=ServerCatalog.read(this);fixedMode=fixedVariant=fixedReadback=roundInfo="";orderVersion=ScanOrder.BY_LOCATION;manualPause=false;canDelete=store.getBoolean("once",false);store.edit().remove("once").apply();matches.clear();hits=0;liveSummary="";route=pair=variant=verifiedVariant="";position=totalJobs=0;keepScreen();step("آماده‌سازی اسکن");top.clear();savedRoutes.clear();places.clear();modes.clear();variants.clear();
    first=store.getBoolean("first",false);watch=store.getBoolean("watch",false);
    proto=store.getInt("proto",0);tweak=store.getInt("tweak",0);routing=store.getInt("routing",1);
    selectedPort=store.getString("port","");locationFilter=lower(store.getString("countries",""));presetFilter=lower(store.getString("preset",""));
@@ -592,7 +614,7 @@ public final class Direct extends AccessibilityService {
     Result r=attempt(j[0],j[1],j[2]);
     Networks.put(this,j,r);
     end=r.score>0?route+String.format(Locale.US," • %.2f Mbps • %.0f ms",r.speed,r.ms):r.status;
-    if(replay==-3)disconnect();
+    if(replay==-3)disconnect();else if(watch&&r.score>0){manualPause=false;savedRoutes.put(0,j);top.put(0,r.score);guard(0,r.speed);}
     complete=true;return;
    }
    if(continueOn){
@@ -683,7 +705,7 @@ public final class Direct extends AccessibilityService {
   if(best<0&&outage&&blocked.getOrDefault(current,0L)<=clock)return current;
   return best;
  }
- void guard(int index,double base)throws Exception{
+ void guard(int index,double base)throws Exception{loadSavedRoutes();totalJobs=0;
   int weak=0,failures=0,uncertain=0;long retryOrigin=0;int repeatAttempts=0;
   long quality=now()+45000,probe=now()+9000;
   HashMap<Integer,Long> blocked=new HashMap<>();
@@ -696,7 +718,7 @@ public final class Direct extends AccessibilityService {
    Tree t=safe();boolean outage=t.disconnected()&&!t.connected()&&!t.connecting()&&!Main.vpn(this);
    if(outage){
     step("بررسی دوبارهٔ قطعی");delay(850);t=safe();
-    if(!idle(t)||!t.disconnected())continue;
+    if(!idle(t)||!t.disconnected()||Main.vpn(this))continue;
    }else{
     if(!confirmed(t,city,j[1])){
      if(t.connecting()){uncertain=0;step("Windscribe در حال اتصال است");delay(1500);continue;}
@@ -723,14 +745,14 @@ public final class Direct extends AccessibilityService {
      if(++weak<3){quality=probe=now()+12000;step("افت کیفیت • در انتظار تأیید افت پایدار");continue;}
     }
    }
-   if(outage){delay(750);Tree verified=safe();if(!idle(verified)||!verified.disconnected())continue;}
+   if(outage){delay(750);Tree verified=safe();if(!idle(verified)||!verified.disconnected()||Main.vpn(this))continue;}
    if(!outage&&!confirmed(safe(),city,j[1]))continue;if(!outage&&failures>0&&healthyNetwork(cm.getActiveNetwork())){failures=0;continue;}
    boolean moved=false;int tries=0;
    while(tries<4){
     check();int candidate=nextRoute(index,blocked,outage||tries>0);
     if(candidate<0&&outage&&tries==0&&now()>=retryOrigin)candidate=index;if(candidate<0)break;
     String[] to=job(candidate);tries++;if(candidate==index){repeatAttempts++;retryOrigin=now()+Math.min(30000L,8000L*repeatAttempts);}
-    step("تلاش برای بازیابی • "+display(to[0])+" • "+to[1]);
+    route=display(to[0]);pair=to[1];variant=to[2];verifiedVariant="";step("تلاش برای بازیابی • "+display(to[0])+" • "+to[1]);
     Result result;
     try{result=attempt(to[0],to[1],to[2]);}catch(Unavailable x){blocked.put(candidate,now()+90000);continue;}
     if(result.score>0&&result.replies>=3&&verifiedOnline(to)){

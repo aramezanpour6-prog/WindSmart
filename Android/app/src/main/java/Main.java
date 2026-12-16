@@ -490,7 +490,32 @@ public class Main extends Activity {
    }
    if(offset>0)button("صفحهٔ قبل",gray,v->library(net,offset-12,query));
   }
- } void firstSuccessCard(){
+ } void recoveryCard(){
+  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(13),dp(7),dp(13),dp(11));card.setBackground(fill(Color.WHITE));put(card,-2);
+  boolean quality=ds().getBoolean("qualitySwitch",false);
+  boolean enabled=ds().getBoolean("watch",false);
+  final Switch[] controls=new Switch[2];
+  for(int k=0;k<2;k++){
+   Switch t=controls[k]=new Switch(this);t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);t.setTextDirection(View.TEXT_DIRECTION_RTL);
+   t.setText(k==0?"بازیابی پس از قطعی":"تعویض با افت پایدار کیفیت");t.setTextSize(compact()?14:16);t.setTextColor(ink);t.setSwitchMinWidth(dp(44));t.setSwitchPadding(dp(10));t.setMinHeight(dp(48));t.setTypeface(Typeface.DEFAULT_BOLD);
+   t.setChecked(k==0?enabled:enabled&&quality);
+   int[][] states={{android.R.attr.state_checked},{}};
+   t.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{mint,gray}));
+   t.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff8dd9c0,0xffdce0ed}));
+   card.addView(t,new LinearLayout.LayoutParams(-1,-2));
+  }
+  TextView note=tileText(card,"",13,gray,true);
+  Runnable explain=()->note.setText(controls[0].isChecked()?"پس از اتصال، Windscribe را روی صفحه نگه دارید. توقف پایش از اعلان انجام می‌شود.":"روشن کردن پایش کیفیت، بازیابی قطعی را هم فعال می‌کند.");
+  controls[0].setOnCheckedChangeListener((v,on)->{
+   if(!on)controls[1].setChecked(false);
+   ds().edit().putBoolean("watch",on).putBoolean("qualitySwitch",controls[1].isChecked()).apply();explain.run();
+  });
+  controls[1].setOnCheckedChangeListener((v,on)->{
+   if(on)controls[0].setChecked(true);
+   ds().edit().putBoolean("qualitySwitch",on).apply();explain.run();
+  });explain.run();
+ }
+ void firstSuccessCard(){
   LinearLayout card=new LinearLayout(this);
   card.setOrientation(LinearLayout.VERTICAL);card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   card.setPadding(dp(15),dp(7),dp(15),dp(12));put(card,-2);
@@ -528,7 +553,7 @@ public class Main extends Activity {
    label("برای ادامهٔ آزمون Windscribe باید روی صفحه باشد. از اعلان می‌توانید وضعیت و مسیر فعلی را ببینید.",15,ink,Color.WHITE,true);
    button("باز کردن Windscribe",violet,v->openClient());return;
   }
-  firstSuccessCard();if(!installed)label("ابتدا برنامهٔ رسمی Windscribe را در همین پروفایل گوشی نصب و حساب را فعال کنید.",15,ink,Color.WHITE,true);
+  firstSuccessCard();recoveryCard();if(!installed)label("ابتدا برنامهٔ رسمی Windscribe را در همین پروفایل گوشی نصب و حساب را فعال کنید.",15,ink,Color.WHITE,true);
   if(!ready)button("فعال‌سازی دسترس‌پذیری",violet,v->accessPage());
   else button("دسترس‌پذیری متصل است   •   مدیریت",mint,v->accessPage());
   label("⚠  بار اول دستی وصل شوید. هر دو برنامه باز بمانند و Windscribe روی صفحه باشد. گوشی را قفل نکنید.",14,0xff784600,0xfffff1ce,true);
@@ -618,7 +643,7 @@ public class Main extends Activity {
  flag("هنگام خروج، تا پنج دقیقه منتظر بازگشت بمان","waitWindow",true);
  label("اسکن تا پایان صف ادامه دارد. مهلت هر تلاش اتصال ۴ ثانیه است. جابه‌جایی بین منوها، سنجش سرعت و اتصال‌های مجدد برای ثبات آی‌پی زمان جدا دارند.",15,ink,Color.WHITE,true);
  firstSuccessCard();
- label("پایش پس از اتصال",18,ink,0,true);flag("بازیابی خودکار پس از قطعی","watch",false);flag("تعویض هنگام افت شدید و مداوم کیفیت","qualitySwitch",false);label("بعد از اتصال به نتیجهٔ انتخابی یا اولین موفق، Windscribe را روی صفحه نگه دارید. صفحه در زمان پایش روشن می‌ماند. قطعی دوباره بررسی می‌شود و تعویض هنگام افت کیفیت اختیاری است و به سه سنجش ضعیف پیاپی با حداقل دو نشانه نیاز دارد. مسیرهای موفق همان کشور اول بررسی می‌شوند. سنجش اینترنت از Cloudflare و در صورت نیاز Google استفاده می‌کند. برای قطع دستی، ابتدا پایش را از اعلان متوقف کنید.",14,ink,Color.WHITE,true);
+ label("پایش پس از اتصال",18,ink,0,true);recoveryCard();label("بعد از اتصال به نتیجهٔ انتخابی یا اولین موفق، Windscribe را روی صفحه نگه دارید. صفحه در زمان پایش روشن می‌ماند. قطعی دوباره بررسی می‌شود و تعویض هنگام افت کیفیت اختیاری است و به سه سنجش ضعیف پیاپی با حداقل دو نشانه نیاز دارد. مسیرهای موفق همان کشور اول بررسی می‌شوند. سنجش اینترنت از Cloudflare و در صورت نیاز Google استفاده می‌کند. برای قطع دستی، ابتدا پایش را از اعلان متوقف کنید.",14,ink,Color.WHITE,true);
  button("ذخیره و بازگشت",violet,v->directUI());}
  void queuePage(){page("مدیریت صف");label("اسکن کامل جدید شامل "+ServerCatalog.read(this).length+" سرور است. ساخت صف نتایج قبلی را جایگزین می‌کند. موارد صف، برنامهٔ آزمون هستند و به معنی موفقیت نیستند.",14,gray,Color.WHITE,true);
  button("نمایش لوکیشن‌ها، پورت‌ها و تنظیمات صف",gray,v->{
