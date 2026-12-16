@@ -1,0 +1,6 @@
+WindSmart 3.0 • Third-party notices
+WireGuard Android tunnel 1.0.20260102, Copyright 2017-2025 WireGuard LLC.
+https://git.zx2c4.com/wireguard-android/
+Java sources adapted for platform collections, API compatibility, and the foreground scan service. Apache-2.0. See Apache.txt.
+Native libwg-go.so from com.wireguard.android:tunnel:1.0.20260102. WireGuard Go (MIT, Go.txt) and Go runtime (Golang.txt).
+WindSmart is an independent utility, not an official Windscribe or WireGuard application.
