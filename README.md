@@ -43,11 +43,11 @@ Find a working Windscribe route and save it for the network you use.</p>
 
 ۱. APK را از همین مخزن دریافت کنید. در صورت نیاز فقط برای منبع نصب مورد اعتماد، نصب برنامه‌های ناشناس را مجاز کنید. زبان Windscribe را انگلیسی کنید و یک بار دستی وصل شوید.
 
-۲. در نسخهٔ ۶.۰ از نوار پایین، «دسترسی» و سپس «باز کردن دسترس‌پذیری گوشی» را بزنید. اگر سرویس روشن‌ است اما متصل نشده، آن را خاموش و دوباره روشن کنید و «بررسی دوبارهٔ سرویس» را بزنید. در بخش برنامه‌های نصب‌شده، سرویس WindSmart را روشن کنید. این مجوز برای خواندن صفحه و انتخاب گزینه‌های Windscribe است. اگر Android دسترسی را محدود کرد، فقط پس از بررسی منبع نصب، در اطلاعات برنامه از منوی سه‌نقطه «اجازهٔ تنظیمات محدودشده» را انتخاب کنید. نام گزینه‌ها ممکن است متفاوت باشد.
+۲. از نوار پایین، «دسترسی» و سپس «باز کردن دسترس‌پذیری گوشی» را بزنید. اگر سرویس روشن‌ است اما متصل نشده، آن را خاموش و دوباره روشن کنید و «بررسی دوبارهٔ سرویس» را بزنید. در بخش برنامه‌های نصب‌شده، سرویس WindSmart را روشن کنید. این مجوز برای خواندن صفحه و انتخاب گزینه‌های Windscribe است. اگر Android دسترسی را محدود کرد، فقط پس از بررسی منبع نصب، در اطلاعات برنامه از منوی سه‌نقطه «اجازهٔ تنظیمات محدودشده» را انتخاب کنید. نام گزینه‌ها ممکن است متفاوت باشد.
 
 ۳. در تنظیمات گوشی ← برنامه‌ها ← WindSmart ← اعلان‌ها، نمایش اعلان را فعال کنید تا پیشرفت و دکمهٔ توقف را ببینید. خواندن اعلان‌ها برای اسکن مستقیم ضروری نیست.
 
-۴. نوع ترتیب را انتخاب کنید. حالت پیشنهادی در اسکن کامل با WireGuard روی ۸۰ و ۵۳ شروع می‌شود. حالت تصادفی ترتیب را به هم می‌زند. در «دور کامل» یک ترکیب ثابت روی همهٔ مکان‌ها امتحان می‌شود. برای کنار گذاشتن صف قدیمی، «اسکن همه» را بزنید.
+۴. نوع ترتیب را انتخاب کنید. حالت پیشنهادی در اسکن کامل با WireGuard روی ۸۰ و ۵۳ شروع می‌شود. حالت تصادفی ترتیب را به هم می‌زند. در «دور کامل» یک ترکیب ثابت روی همهٔ مکان‌ها امتحان می‌شود. کارت «تنظیمات اسکن» را باز کنید. فیلترها، اولویت و ترتیب را مشخص کنید و «شروع اسکن» را بزنید. برای همهٔ سرورها فیلتر مکان را خالی و «فقط سرور فعلی» را خاموش کنید. می‌توانید تنظیمات را به‌عنوان پیش‌فرض ذخیره و دوباره بازیابی کنید.
 
 ۵. نام شبکه را بررسی کنید. اجازهٔ حذف قدیمی‌ترین کلید اختیاری است و پیش‌فرض خاموش است. هر دو برنامه را باز نگه دارید، Windscribe را در پیش‌زمینه بگذارید و گوشی را قفل نکنید. اسکن کامل می‌تواند ساعت‌ها یا بیشتر طول بکشد.
 
@@ -86,9 +86,9 @@ WindSmart is an independent, Persian-language companion for the official Windscr
 ### Android 8+
 
 1. Download the APK above. If prompted, allow installation only from a trusted source. Set Windscribe to English and connect manually once.
-2. In WindSmart 6.0 for Android, select دسترسی (Access) in the bottom bar and open system Accessibility settings. If enabled but disconnected, toggle the WindSmart service off and on, then recheck its status. Under Installed apps or Services, enable WindSmart so it can read and operate the Windscribe interface. If restricted, verify the APK source first, then look under App info → ⋮ → Allow restricted settings. Menu labels vary by device.
+2. In WindSmart for Android, select دسترسی (Access) in the bottom bar and open system Accessibility settings. If enabled but disconnected, toggle the WindSmart service off and on, then recheck its status. Under Installed apps or Services, enable WindSmart so it can read and operate the Windscribe interface. If restricted, verify the APK source first, then look under App info → ⋮ → Allow restricted settings. Menu labels vary by device.
 3. Enable notifications in Settings → Apps → WindSmart → Notifications for progress and Stop. Notification reading is optional for direct scanning.
-4. Choose suggested order (WireGuard 80 and 53 first on full scans), shuffled order or fixed rounds across locations. **اسکن همه** starts a fresh full queue. Resume preserves the previous selection and order.
+4. Choose suggested order (WireGuard 80 and 53 first on full scans), shuffled order or fixed rounds across locations. Open **تنظیمات اسکن** (Scan settings) to choose locations, compatible ports and defaults. Leave the location blank and current-only off for all servers. **شروع اسکن** (Start scan) starts a new queue with the displayed filters. Resume preserves the previous selection and order.
 5. Verify the network name. Oldest-key deletion is opt-in and off by default. Keep both apps open, Windscribe in front and the phone unlocked. A full scan can take many hours or longer. UI automation depends on the Windscribe layout.
 
 ### Measurements and privacy
@@ -108,4 +108,5 @@ Speed is an estimate from a short download. Lower web response time is better. 5
     java -cp build app.windsmart.monitor.Audit54
 
 </details>
+
 
