@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
-[assembly:System.Reflection.AssemblyTitle("WindSmart")][assembly:System.Reflection.AssemblyProduct("WindSmart")][assembly:System.Reflection.AssemblyVersion("7.0.0.0")] class WindSmart:Form {
+[assembly:System.Reflection.AssemblyTitle("WindSmart")][assembly:System.Reflection.AssemblyProduct("WindSmart")][assembly:System.Reflection.AssemblyVersion("7.1.0.0")] class WindSmart:Form {
  static string cli=CliPath();
  static string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WindSmart","routes.txt");
  static string[] protocols="wireguard udp tcp stealth wstunnel ikev2".Split();
@@ -1039,7 +1039,7 @@ using System.Globalization;
  L(head,20,10,120,54,"v"+v.ToString(2),ink,Color.Aquamarine,16).TextAlign=ContentAlignment.MiddleLeft;
  L(head,154,10,302,54,"تازه‌های وینداسمارت",ink,Color.White,18);
  var info=Add(f,new Panel(),20,94,444,206,"",Color.White,ink,10);
- string[] notes=v.ToString(2)=="7.0"?new[]{"بازگشت اسکن جدید به ترتیب نسخهٔ ۶.۸","شبکه‌های من برای مسیرهای موفق هر اینترنت","اتصال، تست مجدد و حذف مستقل هر مسیر","نمایش خواناتر وضعیت و سرعت اتصال"}:v.ToString(2)=="6.9"?new[]{"دریافت فهرست سرورها از منوی بیشتر","انتخاب چند پورت به ترتیب دلخواه در اولویت","یک ترکیب ثابت در هر دور از سرورها","تخمین زمان باقی‌مانده پس از سه آزمون"}:v.ToString(2)=="6.8"?new[]{"بازیابی فقط پس از سه تأیید قطعی","افت کیفیت به‌صورت جداگانه در تنظیمات اسکن","جلوگیری از تعویض با افت گذرای سرعت","توضیح درصد ثبات آی‌پی در عنوان ستون"}:v.ToString(2)=="6.7"?new[]{"بررسی دوبارهٔ قطعی پیش از تغییر مسیر","تأیید سرور، پروتکل، پورت و پاسخ اینترنت","کنار گذاشتن موقت مسیرهای ناموفق","حفظ اتصال در خطای موقت سرور سنجش"}:v.ToString(2)=="6.6"?new[]{"فهرست رسمی ۱۹۹ سرور و ۳۶ ترکیب اتصال","اتصال به بهترین نتیجه با اولویت انتخابی","حذف صف و نتایج کنار تنظیمات اسکن","خوانایی بهتر دکمهٔ تنظیمات هنگام اسکن"}:v.ToString(2)=="6.5"?new[]{"فهرست سرورها و پورت‌ها از Windscribe باز","تفکیک سرورهای هر شهر بر اساس نام","اسکن تا پایان صف و توقف از کنار ساعت","۳۶ ترکیب پروتکل و پورت در فهرست جایگزین"}:v.ToString(2)=="6.4"?new[]{"پیشرفت، زمان و تعداد موفق‌ها در یک نگاه","جست‌وجوی زنده در نتایج و پاک کردن فیلترها","گزینه‌های اسکن و تنظیمات پیشرفته در یک پنجره","اتصال با دوبار کلیک و تأیید مسیر انتخابی"}:new[]{"نسخهٔ جدید وینداسمارت نصب شد"};
+ string[] notes=v.ToString(2)=="7.1"?new[]{"طراحی تازهٔ شبکه‌های من","جست‌وجو در مسیرهای ذخیره‌شده","مرتب‌سازی بر اساس سرعت و تأخیر","تأیید پیش از حذف مسیر"}:v.ToString(2)=="7.0"?new[]{"بازگشت اسکن جدید به ترتیب نسخهٔ ۶.۸","شبکه‌های من برای مسیرهای موفق هر اینترنت","اتصال، تست مجدد و حذف مستقل هر مسیر","نمایش خواناتر وضعیت و سرعت اتصال"}:v.ToString(2)=="6.9"?new[]{"دریافت فهرست سرورها از منوی بیشتر","انتخاب چند پورت به ترتیب دلخواه در اولویت","یک ترکیب ثابت در هر دور از سرورها","تخمین زمان باقی‌مانده پس از سه آزمون"}:v.ToString(2)=="6.8"?new[]{"بازیابی فقط پس از سه تأیید قطعی","افت کیفیت به‌صورت جداگانه در تنظیمات اسکن","جلوگیری از تعویض با افت گذرای سرعت","توضیح درصد ثبات آی‌پی در عنوان ستون"}:v.ToString(2)=="6.7"?new[]{"بررسی دوبارهٔ قطعی پیش از تغییر مسیر","تأیید سرور، پروتکل، پورت و پاسخ اینترنت","کنار گذاشتن موقت مسیرهای ناموفق","حفظ اتصال در خطای موقت سرور سنجش"}:v.ToString(2)=="6.6"?new[]{"فهرست رسمی ۱۹۹ سرور و ۳۶ ترکیب اتصال","اتصال به بهترین نتیجه با اولویت انتخابی","حذف صف و نتایج کنار تنظیمات اسکن","خوانایی بهتر دکمهٔ تنظیمات هنگام اسکن"}:v.ToString(2)=="6.5"?new[]{"فهرست سرورها و پورت‌ها از Windscribe باز","تفکیک سرورهای هر شهر بر اساس نام","اسکن تا پایان صف و توقف از کنار ساعت","۳۶ ترکیب پروتکل و پورت در فهرست جایگزین"}:v.ToString(2)=="6.4"?new[]{"پیشرفت، زمان و تعداد موفق‌ها در یک نگاه","جست‌وجوی زنده در نتایج و پاک کردن فیلترها","گزینه‌های اسکن و تنظیمات پیشرفته در یک پنجره","اتصال با دوبار کلیک و تأیید مسیر انتخابی"}:new[]{"نسخهٔ جدید وینداسمارت نصب شد"};
  for(int i=0;i<notes.Length;i++){
  var row=L(info,12,8+i*48,370,44,notes[i],Color.White,ink,11);Align(row);
  var num=L(info,392,14+i*48,34,32,(i+1).ToString(),paper,mint,11);num.TextAlign=ContentAlignment.MiddleCenter;Round(num,12);}
@@ -1141,33 +1141,61 @@ void Archive(string r,string label,double[] m){
  if(networkName=="")networkName=LookupNetwork();
  string path=Path.Combine(LibraryDir,Id(networkName)+".tsv");
  if(!File.Exists(path))File.WriteAllText(path,networkName+Environment.NewLine);
- File.AppendAllText(path,r+"\t"+label.Replace("\t"," ")+"\t"+string.Format("{0:F2} Mbps   •   {1:F0} ms   •   {2}/5",m[1],m[0],m[2])+Environment.NewLine);
+ File.AppendAllText(path,r+"\t"+label.Replace("\t"," ")+"\t"+string.Format(CultureInfo.InvariantCulture,"{0:F2} Mbps   •   {1:F0} ms   •   {2}/5",m[1],m[0],m[2])+Environment.NewLine);
  }catch{Health("ذخیرهٔ مسیر شبکه انجام نشد",true);}
 }
 void Networks(){
- using(var f=new Form{Text="شبکه‌های من",ClientSize=new Size(790,494),Icon=Icon,BackColor=paper,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false}){
- var c=new ComboBox{Left=400,Top=18,Width=366,Font=new Font("Segoe UI",11),DropDownStyle=ComboBoxStyle.DropDownList,RightToLeft=RightToLeft.Yes};
- var list=new ListBox{Left=24,Top=68,Width=742,Height=332,Font=new Font("Segoe UI",10),HorizontalScrollbar=true,BorderStyle=BorderStyle.None,IntegralHeight=false};
- f.Controls.AddRange(new Control[]{c,list});c.Items.AddRange(Profiles70());
- Align(L(f,24,12,360,40,"مسیرهای موفق هر شبکه",paper,ink,12));
- Align(L(f,24,400,742,30,"تست مجدد پس از سنجش قطع می‌شود. اتصال، مسیر فعلی را تغییر می‌دهد.",paper,ink,9));
- var rows=new List<string[]>();string path="";
- Action refresh=()=>{
- list.BeginUpdate();list.Items.Clear();rows.Clear();
- if(c.SelectedIndex>=0){
- path=Path.Combine(LibraryDir,Id(c.Text)+".tsv");
- var unique=new Dictionary<string,string[]>();
- foreach(string line in File.ReadLines(path).Skip(1)){var a=line.Split('\t');if(a.Length==3)unique[a[0]+"\t"+a[1]]=a;}
- rows.AddRange(unique.Values.Reverse());
- foreach(var a in rows)list.Items.Add(a[1]+"    "+a[0].Split('|').Last()+"    "+a[2]);}
- if(rows.Count>0)list.SelectedIndex=0;else list.Items.Add("هنوز مسیر موفقی ذخیره نشده است");
- list.EndUpdate();};
- c.SelectedIndexChanged+=(o,e)=>refresh();if(c.Items.Count>0)c.SelectedIndex=0;else refresh();
+ using(var f=new Form{Text="شبکه‌های من",ClientSize=new Size(824,586),Icon=Icon,BackColor=paper,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false})
+ using(var bold=new Font("Segoe UI",11,FontStyle.Bold)){
+ var head=Add(f,new Panel(),0,0,824,86,"",ink,Color.White,11);
+ Align(L(head,390,5,406,44,"شبکه‌های من",ink,Color.White,17));
+ Align(L(head,310,47,486,28,"مسیرهای موفق به تفکیک اینترنت • ذخیره روی همین دستگاه",ink,Color.Aquamarine,10));
+ var total=L(head,24,20,228,46,"",ink,Color.White,12);total.RightToLeft=RightToLeft.Yes;total.TextAlign=ContentAlignment.MiddleRight;
+ var filters=Add(f,new Panel(),22,101,780,88,"",Color.White,ink,10);
+ Func<int,int,ComboBox> box=(x,w)=>{var control=new ComboBox{Left=x,Top=40,Width=w,Font=new Font("Segoe UI",11),RightToLeft=RightToLeft.Yes,DropDownStyle=ComboBoxStyle.DropDownList};filters.Controls.Add(control);return control;};
+ var c=box(506,254);var order=box(18,174);order.Items.AddRange(new[]{"تازه‌ترین","بیشترین سرعت","کمترین تأخیر"});order.SelectedIndex=0;
+ var q=new TextBox{Left=211,Top=40,Width=274,Font=new Font("Segoe UI",11),RightToLeft=RightToLeft.Yes};filters.Controls.Add(q);
+ L(filters,506,6,254,29,"نام شبکه",Color.White,ink,10);L(filters,211,6,274,29,"جست‌وجوی شهر، پروتکل یا پورت",Color.White,ink,10);L(filters,18,6,174,29,"ترتیب نمایش",Color.White,ink,10);
+ var list=new ListBox{Left=22,Top=204,Width=780,Height=288,Font=new Font("Segoe UI",10),BorderStyle=BorderStyle.None,IntegralHeight=false,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=72,BackColor=paper};
+ f.Controls.Add(list);c.Items.AddRange(Profiles70().Where(n=>File.ReadLines(Path.Combine(LibraryDir,Id(n)+".tsv")).Skip(1).Any()).ToArray());
+ var empty=L(f,22,204,780,288,"",Color.White,ink,12);empty.TextAlign=ContentAlignment.MiddleCenter;empty.BringToFront();
+ var info=L(f,22,494,780,34,"تست مجدد پس از سنجش قطع می‌شود. اتصال، مسیر فعلی را تغییر می‌دهد.",paper,ink,10);Align(info);
+ var all=new List<string[]>();var rows=new List<string[]>();string path="";
+ list.DrawItem+=(o,e)=>{
+ if(e.Index<0||e.Index>=rows.Count)return;
+ var a=rows[e.Index];bool active=(e.State&DrawItemState.Selected)!=0;var rect=e.Bounds;
+ e.Graphics.FillRectangle(Brushes.White,rect);
+ if(active){using(var fill=new SolidBrush(Color.FromArgb(232,232,255)))e.Graphics.FillRectangle(fill,rect);using(var line=new SolidBrush(mint))e.Graphics.FillRectangle(line,rect.Right-5,rect.Top,5,rect.Height);}
+ var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter;
+ TextRenderer.DrawText(e.Graphics,a[1],bold,new Rectangle(18,rect.Top+4,435,32),ink,flags);
+ TextRenderer.DrawText(e.Graphics,a[0].Split('|').Last().Replace("~","   •   "),list.Font,new Rectangle(18,rect.Top+34,435,30),mint,flags);
+ TextRenderer.DrawText(e.Graphics,a[2],list.Font,new Rectangle(456,rect.Top+12,rect.Width-480,46),Color.FromArgb(0,105,83),flags|TextFormatFlags.Right);
+ e.Graphics.DrawLine(Pens.Lavender,0,rect.Bottom-1,rect.Width,rect.Bottom-1);};
  string[] picked=null;bool test=false;
- Action<bool> chooseRoute=again=>{if(running){Notice("ابتدا اسکن را متوقف کنید.",Text);return;}if(rows.Count==0||list.SelectedIndex<0)return;picked=rows[list.SelectedIndex];test=again;f.Close();};
- B(f,24,435,230,"اتصال",mint,()=>chooseRoute(false));B(f,275,435,230,"تست مجدد",ink,()=>chooseRoute(true));
- B(f,536,435,230,"حذف از شبکه",Color.Maroon,()=>{if(running){Notice("ابتدا اسکن را متوقف کنید.",Text);return;}if(rows.Count==0||list.SelectedIndex<0)return;rows.RemoveAt(list.SelectedIndex);File.WriteAllLines(path,new[]{c.Text}.Concat(rows.AsEnumerable().Reverse().Select(a=>string.Join("\t",a))));refresh();});
- f.ShowDialog(this);if(picked==null||!PickNetwork())return;if(Notice("اتصال فعلی تغییر می‌کند. در صورت رسیدن به سقف کلیدها، قدیمی‌ترین کلید WireGuard حذف می‌شود و ممکن است دستگاه دیگری قطع شود. ادامه می‌دهید؟",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+ Action<bool> chooseRoute=again=>{if(running){Notice("ابتدا اسکن را متوقف کنید.",Text);return;}if(list.SelectedIndex<0)return;picked=rows[list.SelectedIndex];test=again;f.Close();};
+ var connect=B(f,550,531,252,"اتصال به مسیر",mint,()=>chooseRoute(false));
+ var retry=B(f,284,531,252,"تست مجدد",ink,()=>chooseRoute(true));
+ Action refresh=null;
+ var remove=B(f,22,531,248,"حذف از این شبکه",Color.FromArgb(158,44,72),()=>{
+ if(running||list.SelectedIndex<0)return;
+ var item=rows[list.SelectedIndex];
+ if(MessageBox.Show(f,item[1]+"\nاین مسیر از شبکهٔ "+c.Text+" حذف شود؟","حذف مسیر",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+ all.Remove(item);var tmp=path+".tmp";File.WriteAllLines(tmp,new[]{c.Text}.Concat(all.AsEnumerable().Reverse().Select(a=>string.Join("\t",a))));File.Replace(tmp,path,null);refresh();});
+ refresh=()=>{
+ var query=q.Text.Trim();
+ var subset=all.Where(a=>query.Length==0||a[0].IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0||a[1].IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0);
+ Func<string[],int,double> number=(a,i)=>{double v;var parts=a[2].Split('•');return parts.Length>i&&(double.TryParse(parts[i].Trim().Split(' ')[0],NumberStyles.Float,CultureInfo.InvariantCulture,out v)||double.TryParse(parts[i].Trim().Split(' ')[0],out v))?v:0;};
+ if(order.SelectedIndex==1)subset=subset.OrderByDescending(a=>number(a,0));else if(order.SelectedIndex==2)subset=subset.OrderBy(a=>number(a,1));
+ list.BeginUpdate();list.Items.Clear();rows=subset.ToList();list.Items.AddRange(rows.Select(a=>a[1]+" "+a[2]).ToArray());if(rows.Count>0)list.SelectedIndex=0;list.EndUpdate();
+ total.Text="شبکه‌ها: "+c.Items.Count+"    •    مسیرها: "+rows.Count;
+ empty.Visible=rows.Count==0;empty.Text=all.Count==0?"هنوز مسیری ذخیره نشده است\nدر شروع اسکن نام اینترنت را انتخاب کنید تا مسیرهای موفق اینجا ثبت شوند.":"نتیجه‌ای پیدا نشد. عبارت جست‌وجو را تغییر دهید.";
+ connect.Visible=retry.Visible=remove.Visible=rows.Count>0&&!running;
+ if(running)info.Text="برای اتصال یا حذف مسیر، ابتدا اسکن را متوقف کنید.";};
+ c.SelectedIndexChanged+=(o,e)=>{
+ path=Path.Combine(LibraryDir,Id(c.Text)+".tsv");var seen=new HashSet<string>();
+ all=File.ReadLines(path).Skip(1).Reverse().Select(line=>line.Split('\t')).Where(a=>a.Length==3&&seen.Add(a[0]+"\t"+a[1])).ToList();q.Clear();refresh();};
+ q.TextChanged+=(o,e)=>refresh();order.SelectedIndexChanged+=(o,e)=>refresh();
+ if(c.Items.Count>0)c.SelectedIndex=Math.Max(0,c.Items.IndexOf(networkName));else refresh(); f.ShowDialog(this);if(picked==null||!PickNetwork())return;if(Notice("اتصال فعلی تغییر می‌کند. در صورت رسیدن به سقف کلیدها، قدیمی‌ترین کلید WireGuard حذف می‌شود و ممکن است دستگاه دیگری قطع شود. ادامه می‌دهید؟",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
  Work(async()=>{
  string r=picked[0];Command(BaseRoute(r));exactLabel=picked[1];
  try{
@@ -1204,7 +1232,7 @@ void Dashboard(){
  table.Columns[0].FillWeight=76;table.Columns[1].FillWeight=90;table.Columns[4].FillWeight=72;
  }
  WindSmart(bool test){
- testing=test;Text="WindSmart  7.0";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(1020,726);StartPosition=FormStartPosition.CenterScreen;BackColor=paper;MinimumSize=new Size(850,610);AutoScaleMode=AutoScaleMode.Dpi;
+ testing=test;Text="WindSmart  7.1";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(1020,726);StartPosition=FormStartPosition.CenterScreen;BackColor=paper;MinimumSize=new Size(850,610);AutoScaleMode=AutoScaleMode.Dpi;
  var header=Add(this,new Panel(),0,0,1020,78,"",ink,Color.White,10);header.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top;
  header.Controls.Add(new PictureBox{Location=new Point(24,16),Size=new Size(46,46),Image=new Icon(Icon,48,48).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom});L(header,82,10,163,56,"WindSmart",ink,Color.White,21).TextAlign=ContentAlignment.MiddleLeft;
  status=L(header,253,16,400,45,"",ink,Color.Aquamarine,11);status.TextAlign=ContentAlignment.MiddleLeft;
