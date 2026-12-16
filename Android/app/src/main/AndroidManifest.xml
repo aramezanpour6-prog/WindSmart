@@ -1,0 +1,33 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"  android:versionCode="18" android:versionName="5.4">
+<uses-permission android:name="android.permission.WAKE_LOCK"/><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/><uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><queries><package android:name="com.windscribe.vpn"/></queries>
+<application android:extractNativeLibs="true" android:allowBackup="false" android:usesCleartextTraffic="false" android:label="WindSmart" android:icon="@mipmap/windsmart" android:roundIcon="@mipmap/windsmart" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
+<activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".Monitor" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+<service android:name=".Link" android:label="WindSmart • Windscribe" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service><service android:name="com.wireguard.android.backend.GoBackend$VpnService" android:exported="false" android:permission="android.permission.BIND_VPN_SERVICE" android:foregroundServiceType="specialUse">
+<intent-filter><action android:name="android.net.VpnService"/></intent-filter>
+<meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false"/>
+<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started VPN tunnel and on-device connection quality monitoring"/>
+</service><service android:name=".Direct" android:label="@string/access_name" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+<intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+<meta-data android:name="android.accessibilityservice" android:resource="@xml/direct"/>
+</service><receiver android:name=".Live" android:exported="false"/></application></manifest>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
