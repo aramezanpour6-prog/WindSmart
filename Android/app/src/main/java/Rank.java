@@ -7,6 +7,14 @@ final class Rank {
   if(priority==3)return base*.25+(ip<0?0:ip*.75);
   return base;
  }
+ static double profile(double score,double speed,int replies,double ms,double jitter,int pref){
+  if(score<=0||ms<=0||speed<=0)return 0;
+  double delay=120/(120+ms),smooth=jitter<0?.35:60/(60+jitter),stable=replies/5.0,rate=speed/(speed+8);
+  if(pref==4)return 42*delay+30*smooth+28*stable;
+  if(pref==5)return 45*rate+40*stable+15*smooth;
+  if(pref==6)return 55*delay+25*stable+20*rate;
+  return 60*stable+30*delay+10*rate;
+ }
  static boolean match(String s,String query,boolean only,double score){
   if(only&&score<=0)return false;
   String hay=s.toLowerCase(java.util.Locale.ROOT);

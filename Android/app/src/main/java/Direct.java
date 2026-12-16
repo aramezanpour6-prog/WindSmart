@@ -44,11 +44,48 @@ public final class Direct extends AccessibilityService {
  volatile boolean active;
  protected void onServiceConnected(){super.onServiceConnected();store=prefs(this);service=this;}
  volatile long lastChange;
- public void onAccessibilityEvent(AccessibilityEvent e){if(active&&PKG.contentEquals(clean(e.getPackageName())))lastChange=now();}
+ final Object eventLock=new Object();
+ Scout scout;Metrics metrics;
+ boolean predictive(){return strategy>=5;}
+ boolean ultra(){return strategy==6;}
+ int horizon(){return Ultra.horizon(strategy);}
+ int healthyId=-1;
+ void healthyStart(){
+  healthyId=-1;
+  if(!ultra()||orderVersion!=3)return;
+  String path=store.getString("healthy8:"+profile,"");
+  long age=System.currentTimeMillis()-store.getLong("healthyTime8:"+profile,0);
+  if(age<0||age>604800000)return;
+  String[] p=path.split("\\t",-1);if(p.length!=3)return;
+  int a=places.indexOf(p[0]),b=modes.indexOf(p[1]),c=variants.indexOf(p[2]);
+  if(a>=0&&b>=0&&c>=0)healthyId=Adaptive.inverse(a,b,c,places.size(),modes.size(),variants.size());
+ }
+ double bonus(String[] j){return ultra()&&scout.change==0&&j[1].equals(fixedMode)&&j[2].equals(fixedVariant)&&!fixedReadback.isEmpty()?4:0;}
+ void waitEvent(int limit){
+  check();
+  synchronized(eventLock){try{eventLock.wait(Math.max(1,limit));}catch(InterruptedException e){Thread.currentThread().interrupt();throw new Halt("متوقف شد");}}
+  check();
+ }
+ void syncHints(){
+  String payload=store.getString("routes7:"+profile,"");
+  if(payload.isEmpty())return;
+  Map<String,Double> map;
+  try{map=Scout.parse(payload);}catch(IllegalArgumentException ex){return;}
+  for(int a=0;a<places.size();a++)for(int b=0;b<modes.size();b++){
+   if(b==0)check();
+   String route=Scout.portable(new String[]{places.get(a),modes.get(b)});
+   Double credit=map.get(Scout.token(route));
+   if(credit!=null){
+    scout.hints.put(route,credit);
+    learn.warm.add(Adaptive.inverse(a,b,0,places.size(),modes.size(),variants.size()));
+   }
+  }
+ }
+ public void onAccessibilityEvent(AccessibilityEvent e){if(active&&PKG.contentEquals(clean(e.getPackageName()))){synchronized(eventLock){lastChange=now();eventLock.notifyAll();}}}
  void settle(long before,int max){
   long began=now();while(now()-began<max){
    if(lastChange>before&&now()-began>=160&&now()-lastChange>=95)return;
-   delay(30);
+   if(predictive())waitEvent((int)Math.min(95,Math.max(1,max-(now()-began))));else delay(30);
   }
  }
  public void onInterrupt(){if(active)cancelled=true;}
@@ -133,7 +170,7 @@ public final class Direct extends AccessibilityService {
  boolean scroll(Tree t,boolean forward){
   N n=t.scroll();if(n==null||!inApp())return false;
   int action=forward?AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
-  check();boolean ok=n.node.performAction(action);if(ok)delay(420);return ok;}
+  check();boolean ok=n.node.performAction(action);if(ok)settle(now(),420);return ok;}
  PowerManager.WakeLock screenLock;
  long renewal;
  String route="",pair="",variant="";
@@ -194,7 +231,7 @@ public final class Direct extends AccessibilityService {
   String city=j[0].split("\\|")[1];
   int trials=store.getInt("samples",1);if(trials==0||r.score<=0)return r;
   step("بررسی آی‌پی خروجی");
-  String previous=exitHash(city,j[1]);if(previous.isEmpty())return r;
+  String previous=exitHash(city,j[1]);if(previous.isEmpty())return r;Set<String> distinct=new HashSet<>();distinct.add(previous);
   int equalCount=0,count=0;
   for(int z=0;z<(trials==1?1:4);z++){
    step("اتصال مجدد برای بررسی ثبات آی‌پی");
@@ -209,9 +246,9 @@ public final class Direct extends AccessibilityService {
     delay((int)Math.max(1,Math.min(120,deadline-now())));
    }
    if(!confirmedAgain){r.status="موفق • اتصال مجدد برای سنجش آی‌پی تأیید نشد";break;}
-   String next=exitHash(city,j[1]);if(next.isEmpty())break;   count++;if(previous.equals(next))equalCount++;previous=next;
+   String next=exitHash(city,j[1]);if(next.isEmpty())break;   distinct.add(next);count++;if(previous.equals(next))equalCount++;else r.lastIpChange=System.currentTimeMillis();previous=next;
   }
-  r.ip=count>0?Math.round(100f*equalCount/count):-1;r.comparisons=count;return r;
+  r.ip=count>0?Math.round(100f*equalCount/count):-1;r.comparisons=count;r.distinct=distinct.size();return r;
  }
  boolean manualPause;
  void awaitWindow(){
@@ -224,7 +261,7 @@ public final class Direct extends AccessibilityService {
   }
   throw new Halt("مهلت بازگشت تمام شد. ادامهٔ صف را بزنید.");
  }
- void step(String value){progress=value;lastStage=value;notifyScan(value,false);}
+ long lastPublish8;void step(String value){if(ultra()&&value.equals(progress)&&value.equals(lastStage)&&now()-lastPublish8<180)return;lastPublish8=now();progress=value;lastStage=value;notifyScan(value,false);}
  void notifyScan(String stage,boolean done){
   try{
    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)return;
@@ -487,6 +524,10 @@ public final class Direct extends AccessibilityService {
   setTLS(v[2]);String padding=v[2];
   if(padding.equals("Current")){
    Tree t=find("Large TLS");for(N n:t.all)if(near(n,t.text("Large TLS"))&&n.id.startsWith("toggle_"))padding=n.id.endsWith("on")?"On":"Off";}
+  if(predictive()){
+   if(!v[0].equals("Current")&&!equal(current,specific?"Enabled":v[0]))throw new Unavailable("وضعیت تنظیم تغییر نکرد");
+   if(!v[1].equals("Current")&&!equal(routingValue,v[1]))throw new Unavailable("مسیریابی تأیید نشد");
+  }
   verifiedVariant=config+" · "+routingValue+" · TLS "+padding;
   home();}
  double fetch(Network net,int bytes)throws Exception{
@@ -495,11 +536,11 @@ public final class Direct extends AccessibilityService {
   h.setReadTimeout(2500);h.setConnectTimeout(2500);h.setInstanceFollowRedirects(false);h.setUseCaches(false);
   long st=System.nanoTime();try{
    if(h.getResponseCode()!=200)throw new IOException();int sum=0,k;
-   try(InputStream input=h.getInputStream()){byte[] b=new byte[4096];while(sum<=bytes&&(k=input.read(b))!=-1){check();sum+=k;}}
-   if(sum!=bytes)throw new IOException();return Math.max(.1,(System.nanoTime()-st)/1e6);
+   try(InputStream input=h.getInputStream()){byte[] b=new byte[Math.min(4096,bytes+1)];while(sum<=bytes&&(k=input.read(b))!=-1){check();sum+=k;}}
+   if(sum!=bytes)throw new IOException();Metrics counter=metrics;if(counter!=null)synchronized(counter){counter.bytes+=sum;}return Math.max(.1,(System.nanoTime()-st)/1e6);
   }finally{h.disconnect();}}
  static final class Result{
-  long elapsedMs;int ip=-1,comparisons;String status="وصل نشد",actual="";int replies=0;double speed,ms,score;
+  long elapsedMs,connectMs,setupMs,lastIpChange;int distinct;boolean uncertain(){return score<=0&&!onlineOnly&&(status.contains("تأیید نشد")||status.contains("پاسخ نداد")||status.contains("دیده شد")||status.contains("تغییر کرد")||status.contains("نامشخص"));}double jitter=-1;int ip=-1,comparisons;boolean onlineOnly;String status="وصل نشد",actual="";int replies=0;double speed,ms,score;
   String value(){return status+" | "+actual+" | "+String.format(Locale.US,"%.2f Mbps · %.0f ms · %d/5 · %.1f/100",speed,ms,replies,score);}
  }
  static final ThreadPoolExecutor probePool=new ThreadPoolExecutor(0,3,15L,TimeUnit.SECONDS,new SynchronousQueue<Runnable>(),new ThreadPoolExecutor.CallerRunsPolicy());
@@ -508,7 +549,7 @@ public final class Direct extends AccessibilityService {
   for(int i=0;i<count;i++){check();jobs.add(probePool.submit(()->fetch(net,1)));}
   try{
    for(Future<Double> job:jobs){
-    while(!job.isDone()){check();delay(40);}
+    while(!job.isDone()){check();if(!ultra())delay(40);else try{job.get(90,TimeUnit.MILLISECONDS);}catch(TimeoutException|ExecutionException ignored){}}
     try{samples.add(job.get());}catch(ExecutionException e){if(!(e.getCause() instanceof IOException))throw new Halt("سنجش متوقف شد");}
    }
   }finally{for(Future<Double> j:jobs)if(!j.isDone())j.cancel(true);}
@@ -518,37 +559,47 @@ public final class Direct extends AccessibilityService {
   ConnectivityManager cm=getSystemService(ConnectivityManager.class);Network net=cm.getActiveNetwork();
   if(net==null||!Main.vpn(this))return r;step("سنجش پاسخ و پایداری • "+mode);
   ArrayList<Double> samples=new ArrayList<>();
-  sampleGroup(net,2,samples);check();if(!net.equals(cm.getActiveNetwork())||!confirmed(safe(),city,mode)){r.status="مسیر حین سنجش تغییر کرد";return r;}sampleGroup(net,3,samples);
-  if(samples.size()>0){Collections.sort(samples);r.ms=samples.get(samples.size()/2);r.replies=samples.size();
-   step("سنجش سرعت • "+mode);try{r.speed=524.288/fetch(net,65536);if(r.speed<=0)r.speed=0;}catch(IOException ignored){}}
+  sampleGroup(net,2,samples);check();if(!net.equals(cm.getActiveNetwork())||!confirmed(safe(),city,mode)){r.status="مسیر حین سنجش تغییر کرد";return r;}boolean parallel=ultra()&&samples.size()==2&&Ultra.stable(samples.get(0),samples.get(1));
+  double quiet=parallel?(samples.get(0)+samples.get(1))/2:0;
+  final int chunk=store.getInt("priority",0)==7?8192:strategy==3||ultra()&&samples.size()<2?16384:65536;
+  Future<Double> fast=parallel?probePool.submit(()->fetch(net,chunk)):null;
+  try{sampleGroup(net,3,samples);}catch(Exception err){if(fast!=null)fast.cancel(true);throw err;}
+  if(ultra()&&!parallel&&samples.size()>=2&&samples.size()<5&&net.equals(cm.getActiveNetwork())&&confirmed(safe(),city,mode)){
+   ArrayList<Double> confirmLatency=new ArrayList<>();sampleGroup(net,2,confirmLatency);
+   if(!confirmLatency.isEmpty()){ArrayList<Double> pooled=new ArrayList<>(samples);pooled.addAll(confirmLatency);Collections.sort(pooled);quiet=pooled.get(pooled.size()/2);}
+  }
+  if(samples.size()>0){if(samples.size()>1){double delta=0;for(int z=1;z<samples.size();z++)delta+=Math.abs(samples.get(z)-samples.get(z-1));r.jitter=delta/(samples.size()-1);}Collections.sort(samples);r.ms=quiet>0?quiet:samples.get(samples.size()/2);r.replies=samples.size();
+   step("سنجش سرعت • "+mode);try{double time;
+    if(fast==null)time=fetch(net,chunk);else try{while(!fast.isDone()){check();delay(25);}time=fast.get();}catch(ExecutionException ex){if(!(ex.getCause() instanceof IOException))throw new Halt("سنجش متوقف شد");throw new IOException(ex);}finally{fast.cancel(true);}
+    r.speed=chunk*.008/time;if(r.speed<=0)r.speed=0;}catch(IOException ignored){if(net.equals(cm.getActiveNetwork())&&confirmed(safe(),city,mode))try{r.speed=65.536/fetch(net,8192);}catch(IOException retryFailed){}}}
   Tree after=safe();r.actual=protocolText(after);
   if(!net.equals(cm.getActiveNetwork())||!confirmed(after,city,mode)){r.status="مسیر حین سنجش تغییر کرد";return r;}
-  r.score=Rank.windows(r.speed,r.replies,r.ms);r.status=r.score>0?"موفق":r.replies>0?"متصل • دانلود سرعت پاسخ نداد":"متصل • سرور سنجش پاسخ نداد";return r;}
+  if(r.speed<=0&&backupProbe(net)&&net.equals(cm.getActiveNetwork())&&confirmed(safe(),city,mode)){r.onlineOnly=true;r.status="اینترنت تأیید شد • سرعت نامشخص";return r;}r.score=Rank.windows(r.speed,r.replies,r.ms);r.status=r.score>0?(ultra()&&!Ultra.healthy(r.speed,r.replies,r.ms)?"موفق • کیفیت پایین":"موفق"):r.replies>0?"متصل • دانلود سرعت پاسخ نداد":"متصل • سرور سنجش پاسخ نداد";return r;}
  Result attempt(String place,String mode,String variant)throws Exception{return attempt(place,mode,variant,false);} Result attempt(String place,String mode,String variant,boolean reuse)throws Exception{
   String[] p=place.split("\\|");verifiedVariant="";
   route=display(place);pair=mode;this.variant=variant;disconnect();
   if(reuse&&mode.equals(fixedMode)&&variant.equals(fixedVariant)){
-   verifiedVariant=fixedReadback;
+   verifiedVariant=fixedReadback;if(metrics!=null)metrics.saved++;
   }else{
    fixedMode="";try{configure(mode,variant);}catch(Unavailable ex){throw new Halt("دور شروع نشد • "+ex.getMessage());}fixedReadback=verifiedVariant;fixedVariant=variant;fixedMode=mode;
   }
   step("اتصال • "+place+" • "+mode);chooseCity(p[0],p[1]);
-  long until=attemptedAt+CONNECT_MS;Result result=new Result();long off=0;
+  Adaptive.Stat timing=learn.modes.get(mode);long until=attemptedAt+(ultra()?Ultra.limit(timing,scout.change):timing==null?CONNECT_MS:timing.limit());boolean startedConnecting=false;Result result=new Result();long off=0;
   while(now()<until){check();Tree t=safe();
-   if(confirmed(t,p[1],mode)){step("سنجش • "+place+" • "+mode);return measure(p[1],mode);}
+   if(confirmed(t,p[1],mode)){step("سنجش • "+place+" • "+mode);long dt=now()-attemptedAt;Result measured=measure(p[1],mode);measured.connectMs=dt;return measured;}
    if(t.connected()&&Main.vpn(this)){result.actual=protocolText(t);result.status="اتصال دیگری گزارش شد";}
-   if(t.disconnected()&&!Main.vpn(this)&&!t.connecting()){if(off==0)off=now();}else off=0;
-   delay((int)Math.max(1,Math.min(120,until-now())));}
+   if(t.connecting()){startedConnecting=true;until=Math.max(until,attemptedAt+CONNECT_MS);}if(t.disconnected()&&!Main.vpn(this)&&!t.connecting()){if(off==0)off=now();if(startedConnecting&&now()-off>=(ultra()?500:650)&&now()-attemptedAt>=(ultra()?1050:1200)&&(!ultra()||t.power()!=null))break;}else off=0;
+   if(predictive()){long changed=lastChange;waitEvent((int)Math.min(ultra()?155:220,Math.max(1,until-now())));if(lastChange!=changed)delay(ultra()?15:35);}else delay((int)Math.max(1,Math.min(120,until-now())));}
   Tree finalTree=safe();
   if(finalTree.connected()||Main.vpn(this)){fixedMode="";
    step("تطبیق اتصال با مسیر انتخابی");
    for(int settle=0;settle<10;settle++){
-    if(confirmed(finalTree,p[1],mode)){step("سنجش • "+place+" • "+mode);return measure(p[1],mode);}
+    if(confirmed(finalTree,p[1],mode)){step("سنجش • "+place+" • "+mode);long dt=now()-attemptedAt;Result measured=measure(p[1],mode);measured.connectMs=dt;return measured;}
     delay(150);finalTree=safe();
    }
    result.actual=protocolText(finalTree);
    result.status=!Main.vpn(this)?"اتصال در برنامه دیده شد • شبکهٔ VPN برای WindSmart در دسترس نیست":result.actual.isEmpty()?"اتصال دیده شد • پروتکل یا پورت خوانده نشد":"اتصال دیده شد • مسیر درخواستی تأیید نشد";
-  }else result.status="در ۴ ثانیه متصل نشد";
+  }else result.status=off>0&&startedConnecting?"اتصال ناموفق • قطع تأیید شد":"اتصال تأیید نشد • پایان مهلت";result.connectMs=now()-attemptedAt;
   return result;}
  static String[] paddingChoices={"فعلی","هر دو","Off","On"};
  static File results(Context c){return new File(c.getFilesDir(),"windscan4.jsonl");}
@@ -577,16 +628,43 @@ public final class Direct extends AccessibilityService {
    }
   }catch(android.database.sqlite.SQLiteException ignored){}
  }
+ Adaptive learn;Insights history;String profile,swapKey;int strategy;
+ long connectedSince;
+ String[] rawJob(int index){
+  int[] a=ScanOrder.at(index,places.size(),modes.size(),variants.size(),orderVersion);
+  return new String[]{places.get(a[0]),modes.get(a[1]),variants.get(a[2])};
+ }
+ void prioritize(int i,int total){
+  if(strategy<3||i>=horizon()||i<learn.swaps.size())return;
+  if(i!=learn.swaps.size())throw new Halt("ترتیب صف ذخیره‌شده ناقص است");
+  int best=i;double high=-1e9;
+  for(int n=i;n<Math.min(total,i+48);n++){
+   String[] j=rawJob(learn.id(n));double s=learn.merit(j)-(n-i)*.08;
+   if(predictive())s=scout.choose(j,i,s)+bonus(j);if(strategy==4&&i%7==6&&!learn.modes.containsKey(j[1]))s+=80;
+   if(s>high){high=s;best=n;}
+  }
+  for(int id:learn.warm){
+   int pos=learn.pos(id);if(pos<i)continue;
+   String[] candidate=rawJob(id);double s=learn.merit(candidate);if(predictive())s=scout.choose(candidate,i,s)+bonus(candidate);if(s>high){high=s;best=pos;}
+  }
+  if(i==0&&ultra()&&healthyId>=0&&healthyId<total)best=learn.pos(healthyId);learn.swap(best);
+  if(!store.edit().putString(swapKey,new JSONArray(learn.swaps).toString()).commit())throw new Halt("ذخیرهٔ ترتیب ممکن نشد");
+ }
+ void remember(String[] j,Result r,long duration){
+  try{history.record(profile,j,r,duration);}catch(Exception e){store.edit().putBoolean("historyFailure",true).apply();}
+ }
  String[] job(int index){
   if(savedRoutes.containsKey(index))return savedRoutes.get(index);
-  int[] idx=ScanOrder.at(index,places.size(),modes.size(),variants.size(),orderVersion);
+  int[] idx=ScanOrder.at(learn.id(index),places.size(),modes.size(),variants.size(),orderVersion);
   return new String[]{places.get(idx[0]),modes.get(idx[1]),variants.get(idx[2])};} void readArray(String s,ArrayList<String> dest)throws Exception{
   JSONArray a=new JSONArray(s);for(int i=0;i<a.length();i++)dest.add(a.getString(i));}
  void saveResult(int index,String[] j,Result r)throws Exception{
-  JSONObject o=new JSONObject();o.put("index",index);o.put("probes",5);o.put("elapsedMs",r.elapsedMs);o.put("ip",r.ip);o.put("checks",r.comparisons);o.put("location",display(j[0]));o.put("mode",j[1]);o.put("requested",j[2].replace("|"," · "));o.put("selected",verifiedVariant);o.put("status",r.status);o.put("actual",r.actual);o.put("speed",r.speed);o.put("ms",r.ms);o.put("replies",r.replies);o.put("score",r.score);o.put("time",System.currentTimeMillis());
+  boolean learnable=!r.onlineOnly&&(r.score>0||r.status.startsWith("اتصال ناموفق")||r.status.contains("پایان مهلت"));if(learnable)remember(j,r,0);
+  if(predictive()&&learnable)scout.feedback(j,r.score>0,r.connectMs);if(strategy>=4&&learnable)learn.add(j,0,r.score>0,r.connectMs,r.score);
+  JSONObject o=new JSONObject();if(predictive())o.put("confidence",scout.confidence(j));o.put("connectMs",r.connectMs);o.put("jitter",r.jitter);o.put("index",index);o.put("probes",5);o.put("elapsedMs",r.elapsedMs);o.put("ip",r.ip);o.put("checks",r.comparisons);o.put("distinct",r.distinct);o.put("ipChange",r.lastIpChange);o.put("location",display(j[0]));o.put("mode",j[1]);o.put("requested",j[2].replace("|"," · "));o.put("selected",verifiedVariant);o.put("status",r.status);o.put("actual",r.actual);o.put("speed",r.speed);o.put("ms",r.ms);o.put("replies",r.replies);o.put("score",r.score);o.put("time",System.currentTimeMillis());
   Networks.put(this,j,r);synchronized(this){try(OutputStream out=new FileOutputStream(results(this),true)){out.write((o.toString()+"\n").getBytes("UTF-8"));}
   include(o);}if(r.score>0)top.put(index,Live.rank(o,store.getInt("priority",0)));
-  store.edit().putInt("cursor",index+1).putInt("success",top.size()).putLong("duration",now()-start).commit();
+  SharedPreferences.Editor ed8=store.edit();if(ultra()&&r.score>0&&Ultra.healthy(r.speed,r.replies,r.ms))ed8.putString("healthy8:"+profile,Adaptive.key(j)).putLong("healthyTime8:"+profile,System.currentTimeMillis());if(!ed8.putInt("cursor",index+1).putInt("success",top.size()).putLong("duration",now()-start).commit())throw new Halt("ذخیرهٔ موقعیت صف انجام نشد");
  }
  final HashMap<Integer,Double> top=new HashMap<>();
  Map<String,Double> topMap(){Map<String,Double> out=new HashMap<>();for(int k:top.keySet())out.put(""+k,top.get(k));return out;}
@@ -595,6 +673,15 @@ public final class Direct extends AccessibilityService {
  void runPlan(boolean inventory){
   int replay=store.getInt("replay",-1);String end="پایان بررسی";boolean complete=false;
   try{
+   scout=new Scout();learn=new Adaptive();history=new Insights(this);profile=store.getString("profile54","عمومی");strategy=store.getInt("scheme54",0);connectedSince=0;
+   metrics=new Metrics(this,profile);try{history.load(profile,learn,scout);}catch(Exception ignored){}
+   if(strategy>=3||continueOn)try(Networks db=new Networks(this);android.database.Cursor old=db.getReadableDatabase().rawQuery("SELECT place,mode,cfg FROM routes WHERE net=? ORDER BY rowid DESC LIMIT 300",new String[]{profile})){
+    while(old.moveToNext()){
+     String[] routeInfo={old.getString(0),old.getString(1),old.getString(2)};
+     if(!learn.routes.containsKey(Adaptive.key(routeInfo)))learn.add(routeInfo,604800000L,true,0,50);
+    }
+   }catch(Exception ignored){}
+   try{learn.shared.putAll(Adaptive.parse(store.getString("community:"+profile,""),PROTOCOLS,PORTS));}catch(Exception ignored){}
    catalog=ServerCatalog.read(this);fixedMode=fixedVariant=fixedReadback=roundInfo="";orderVersion=ScanOrder.BY_LOCATION;manualPause=false;canDelete=store.getBoolean("once",false);store.edit().remove("once").apply();matches.clear();hits=0;liveSummary="";route=pair=variant=verifiedVariant="";position=totalJobs=0;keepScreen();step("آماده‌سازی اسکن");top.clear();savedRoutes.clear();places.clear();modes.clear();variants.clear();
    first=store.getBoolean("first",false);watch=store.getBoolean("watch",false);
    for(int i=0;i<50&&!inApp();i++)delay(250);if(!inApp())throw new Halt("صفحهٔ Windscribe پیدا نشد. آن را باز و قفل گوشی را باز نگه دارید. اگر مشکل ادامه داشت از تب دسترسی، سرویس را بررسی کنید.");
@@ -605,18 +692,18 @@ public final class Direct extends AccessibilityService {
     Result r=attempt(j[0],j[1],j[2]);
     Networks.put(this,j,r);
     end=r.score>0?route+String.format(Locale.US," • %.2f Mbps • %.0f ms",r.speed,r.ms):r.status;
-    if(replay==-3)disconnect();else if(watch&&r.score>0){manualPause=false;savedRoutes.put(0,j);top.put(0,r.score);guard(0,r.speed);}
+    if(replay==-3)disconnect();else if(watch&&(r.score>0||r.onlineOnly)){manualPause=false;savedRoutes.put(0,j);top.put(0,r.score);guard(0,r.speed);}
     complete=true;return;
    }
    if(continueOn){
     JSONObject saved=new JSONObject(store.getString("plan","{}"));
-    orderVersion=saved.optInt("orderVersion",1);readArray(saved.getString("places"),places);readArray(saved.getString("modes"),modes);readArray(saved.getString("variants"),variants);
-    JSONObject ranks=new JSONObject(store.getString("best","{}"));Iterator<String> keys=ranks.keys();
+    strategy=saved.optInt("strategy",0);swapKey="perm:"+saved.optString("token","legacy");orderVersion=saved.optInt("orderVersion",1);readArray(saved.getString("places"),places);readArray(saved.getString("modes"),modes);readArray(saved.getString("variants"),variants);
+    int lastComplete=-1;if(ultra())Ultra.trimTail(results(this));JSONObject ranks=new JSONObject(store.getString("best","{}"));Iterator<String> keys=ranks.keys();
     while(keys.hasNext()){String k=keys.next();top.put(Integer.parseInt(k),ranks.getDouble(k));}
         try(BufferedReader br=new BufferedReader(new InputStreamReader(new FileInputStream(results(this)),"UTF-8"))){
-     String row;while((row=br.readLine())!=null){check();JSONObject o=new JSONObject(row);include(o);if(o.optDouble("score")>0)top.put(o.getInt("index"),Live.rank(o,store.getInt("priority",0)));}
+     String row;while((row=br.readLine())!=null){check();JSONObject o=new JSONObject(row);if(ultra()){int current=o.getInt("index");if(current!=lastComplete+1)throw new Halt("شمارهٔ نتایج صف پیوسته نیست");lastComplete=current;}include(o);if(o.optDouble("score")>0)top.put(o.getInt("index"),Live.rank(o,store.getInt("priority",0)));}
     }catch(FileNotFoundException ignored){}
-    index=store.getInt("cursor",0);start=now()-store.getLong("duration",0);
+    index=store.getInt("cursor",0);if(ultra()){if(index>lastComplete+1)throw new Halt("نتایج ذخیره‌شده با صف سازگار نیست");index=Ultra.next(index,lastComplete);store.edit().putInt("cursor",index).putInt("success",top.size()).apply();}start=now()-store.getLong("duration",0);
    }else{
     ScanOrder.Plan plan;
     try{plan=ScanOrder.plan(catalog,PROTOCOLS,PORTS,store.getAll());}catch(IllegalArgumentException x){throw new Halt(x.getMessage());}
@@ -627,33 +714,47 @@ public final class Direct extends AccessibilityService {
      places.set(0,site);
     }
     if(orderVersion==4){Collections.shuffle(places);Collections.shuffle(modes);Collections.shuffle(variants);}
-    JSONObject saved=new JSONObject();saved.put("catalog54",true);saved.put("catalog52",true);saved.put("orderVersion",orderVersion);saved.put("places",new JSONArray(places));saved.put("modes",new JSONArray(modes));saved.put("variants",new JSONArray(variants));
+    JSONObject saved=new JSONObject();String token=UUID.randomUUID().toString();swapKey="perm:"+token;saved.put("token",token);saved.put("strategy",strategy);saved.put("catalog54",true);saved.put("catalog52",true);saved.put("orderVersion",orderVersion);saved.put("places",new JSONArray(places));saved.put("modes",new JSONArray(modes));saved.put("variants",new JSONArray(variants));
     if(results(this).exists()&&!results(this).delete())throw new Halt("پاک‌سازی نتیجه‌های پیشین انجام نشد");
-    store.edit().putString("plan",saved.toString()).putString("best","{}").putInt("cursor",0).putInt("success",0).putLong("duration",now()-start).commit();
+    if(!store.edit().remove("perm:"+store.getString("permToken","legacy")).putString("permToken",token).putString("plan",saved.toString()).putString("best","{}").putInt("cursor",0).putInt("success",0).putLong("duration",now()-start).commit())throw new Halt("ذخیرهٔ موقعیت صف انجام نشد");
    }
    long total=(long)places.size()*modes.size()*variants.size();
    if(total<1||total>Integer.MAX_VALUE)throw new Halt("اندازهٔ صف معتبر نیست؛ فیلترها را بررسی کنید.");
-   totalJobs=(int)total;LinkedHashSet<String> available=new LinkedHashSet<>();for(String m:modes)available.add(m.split(":")[0]);String overview=places.size()+" لوکیشن • "+modes.size()+" پروتکل و پورت • "+variants.size()+" تنظیم"+"\n"+String.join(" · ",available);
+   if(strategy>=3){
+    JSONArray order=new JSONArray(store.getString(swapKey,"[]"));
+    for(int k=0;k<order.length();k++){int x=order.getInt(k);if(x<k||x>=total)throw new Halt("ترتیب صف نامعتبر است");learn.swap(x);}
+    if(learn.swaps.size()<Math.min(index,horizon()))throw new Halt("سابقهٔ صف ناقص است");
+    learn.warmup(places,modes,variants);if(predictive())syncHints();healthyStart();
+   }
+   metrics.predictive=predictive();metrics.ultra=ultra();totalJobs=(int)total;LinkedHashSet<String> available=new LinkedHashSet<>();for(String m:modes)available.add(m.split(":")[0]);String overview=places.size()+" لوکیشن • "+modes.size()+" پروتکل و پورت • "+variants.size()+" تنظیم"+"\n"+String.join(" · ",available);
    store.edit().putString("report",overview).putInt("total",(int)total).commit();
    if(inventory){end="فهرست ذخیره شد؛ برای آزمون، ادامه را بزنید";complete=true;return;}
    replay=store.getInt("replay",-1);store.edit().remove("replay").apply();
    
    long batchStart=now();for(int i=replay>=0?replay:index;i<total;i++){
     check();
-        boolean grouped=orderVersion==ScanOrder.BY_LOCATION&&replay<0;
-    roundInfo=grouped?"دور "+(i/places.size()+1)+" از "+(total/places.size())+"   •   لوکیشن "+(i%places.size()+1)+" از "+places.size():"";
-    if(grouped&&i-index>=3){double remaining=(now()-batchStart)/60000.0*(total-i)/(i-index);roundInfo+=remaining>=60?String.format(Locale.US," • حدود %.1f ساعت",remaining/60):" • حدود "+(int)Math.ceil(remaining)+" دقیقه";}String[] j=job(i);String head=(i+1)+" / "+total+"  "+display(j[0])+"  "+j[1]+"  "+j[2];
+        if(replay<0)prioritize(i,(int)total);boolean grouped=orderVersion==ScanOrder.BY_LOCATION&&replay<0;
+    roundInfo=predictive()?Scout.STAGES[Scout.stage(i)]+(scout.change>0?" • تغییر شرایط شبکه":""):grouped?"دور "+(i/places.size()+1)+" از "+(total/places.size())+"   •   لوکیشن "+(i%places.size()+1)+" از "+places.size():"";
+    if(replay<0&&i-index>=3){double remaining=(now()-batchStart)/60000.0*(total-i)/(i-index);roundInfo+=remaining>=60?String.format(Locale.US," • حدود %.1f ساعت",remaining/60):" • حدود "+(int)Math.ceil(remaining)+" دقیقه";}String[] j=job(i);String head=(i+1)+" / "+total+"  "+display(j[0])+"  "+j[1]+"  "+j[2];
     position=i+1;route=display(j[0]);pair=j[1];variant=j[2];verifiedVariant="";store.edit().putString("current",head).apply();step("آماده‌سازی مسیر");
     Result r;
-    long trialStarted=now();try{r=attempt(j[0],j[1],j[2],grouped&&i%places.size()!=0);if(replay<0&&!first&&r.score>0){try{r=compareIP(j,r);}catch(Exception interrupted){r.status="موفق • بررسی آی‌پی ناتمام";r.elapsedMs=now()-trialStarted;saveResult(i,j,r);throw new Halt(cancelled?"متوقف شد • نتیجه ذخیره شد":"نتیجه ذخیره شد • "+interrupted.getMessage());}}}catch(Unavailable e){r=new Result();r.status=e.getMessage();}
-    r.elapsedMs=now()-trialStarted;check();if(replay<0)saveResult(i,j,r);step(r.status);
-    if(ScanOrder.finishAttempt(replay,first,r.score)){
+    long trialStarted=now();try{boolean reuse=grouped&&i%places.size()!=0||predictive()&&i>index&&replay<0&&fixedMode.equals(j[1])&&fixedVariant.equals(j[2])&&!fixedReadback.isEmpty();
+    attemptedAt=0;r=attempt(j[0],j[1],j[2],reuse);r.setupMs=Math.max(0,attemptedAt-trialStarted);
+    if(replay<0&&predictive()&&r.uncertain()){
+     metrics.trial(r);metrics.retry++;step("بازآزمایی • "+display(j[0]));
+     long again=now();attemptedAt=0;fixedMode="";r=attempt(j[0],j[1],j[2],false);r.setupMs=Math.max(0,attemptedAt-again);
+     if(r.score>0||r.onlineOnly){metrics.rescued++;r.status="موفق پس از بازآزمایی • "+r.status;}
+     else if(r.uncertain())r.status="نامشخص پس از بازآزمایی • "+r.status;
+    }
+    if(replay<0&&!first&&r.score>0){try{r=compareIP(j,r);}catch(Exception interrupted){r.status="موفق • بررسی آی‌پی ناتمام";r.elapsedMs=now()-trialStarted;saveResult(i,j,r);throw new Halt(cancelled?"متوقف شد • نتیجه ذخیره شد":"نتیجه ذخیره شد • "+interrupted.getMessage());}}}catch(Unavailable e){r=new Result();r.status=e.getMessage();}
+    r.elapsedMs=now()-trialStarted;check();if(replay<0){metrics.trial(r);saveResult(i,j,r);}step(r.status);
+    if(ScanOrder.finishAttempt(replay,first,r.score)||first&&r.onlineOnly){
      end=r.score>0?(replay<0?"توقف روی اولین موفقیت • ":"اتصال تأیید شد • ")+display(j[0]):r.status;
-     roundInfo="";manualPause=false;if(r.score>0&&watch){top.put(i,r.score);guard(i,r.speed);}releaseScreen();complete=true;break;}
+     roundInfo="";manualPause=false;if((r.score>0||r.onlineOnly)&&watch){top.put(i,r.score);guard(i,r.speed);}releaseScreen();complete=true;break;}
     if(i+1==total){disconnect();complete=true;end="اسکن کامل شد";}
    }
   }catch(Halt h){end=h.getMessage();}catch(Exception x){end="پایش متوقف شد • "+lastStage+" • "+x.getClass().getSimpleName();}
-  finally{manualPause=false;canDelete=false;releaseScreen();
+  finally{manualPause=false;canDelete=false;releaseScreen();if(metrics!=null){try{metrics.finish();}catch(Exception ignored){}metrics=null;}if(history!=null)try{history.close();}catch(Exception ignored){}learn=null;
    store.edit().putLong("duration",replay<=-2?store.getLong("duration",0):now()-start).putString("state",end).remove("replay").apply();
    notifyScan(end,true);
    progress=end;active=false;working=false;
@@ -696,9 +797,10 @@ public final class Direct extends AccessibilityService {
   if(best<0&&outage&&blocked.getOrDefault(current,0L)<=clock)return current;
   return best;
  }
- void guard(int index,double base)throws Exception{loadSavedRoutes();totalJobs=0;
-  int weak=0,failures=0,uncertain=0;long retryOrigin=0;int repeatAttempts=0;
+ void guard(int index,double base)throws Exception{loadSavedRoutes();totalJobs=0;connectedSince=now();
+  Scout.Trend trend=new Scout.Trend();int weak=0,failures=0,uncertain=0;long retryOrigin=0;int repeatAttempts=0;
   long quality=now()+45000,probe=now()+9000;
+  long received=android.net.TrafficStats.getTotalRxBytes(),trafficAt=now();
   HashMap<Integer,Long> blocked=new HashMap<>();
   ConnectivityManager cm=getSystemService(ConnectivityManager.class);
   step("پایش فعال • "+display(job(index)[0]));
@@ -723,7 +825,7 @@ public final class Direct extends AccessibilityService {
     if(!Objects.equals(activeNet,cm.getActiveNetwork())||!confirmed(safe(),city,j[1])){failures=weak=0;continue;}
     if(!ok){
      weak=0;probe=now()+1000;
-     if(++failures<4){step("بررسی اینترنت • "+failures+" از ۴");continue;}
+     if(ultra()&&now()-connectedSince<90000){failures=0;step("بررسی مجدد پیش از تعویض");probe=now()+5000;continue;}if(++failures<4){step("بررسی اینترنت • "+failures+" از ۴");continue;}
      if(healthyNetwork(activeNet)){failures=0;continue;}if(!store.getBoolean("qualitySwitch",false)){failures=0;probe=now()+10000;step("سنجش پاسخ نداد • تونل همچنان فعال است");continue;}
     }else{
      failures=0;probe=now()+9000;
@@ -731,16 +833,25 @@ public final class Direct extends AccessibilityService {
      Result r=measure(city,j[1]);
      if(!confirmed(safe(),city,j[1])||!Objects.equals(activeNet,cm.getActiveNetwork())){weak=0;continue;}
      if(r.score<=0){weak=0;quality=now()+15000;step("سرور سنجش پاسخ نداد • اتصال حفظ شد");continue;}
-     boolean low=Policy.weakDirect(r.speed,r.replies,r.ms,base);
-     if(!low){weak=0;base=base<=0?r.speed:base*.75+r.speed*.25;quality=now()+55000;step("پایش فعال • "+display(j[0]));continue;}
+     boolean forecast=predictive()&&trend.warn(Adaptive.key(j),r.speed,r.ms);boolean low=Policy.weakDirect(r.speed,r.replies,r.ms,base);
+     if(ultra()){
+      long count=android.net.TrafficStats.getTotalRxBytes(),dt=now()-trafficAt;
+      boolean busy=Ultra.busy(received,count,dt);received=count;trafficAt=now();
+      if(low&&busy){weak=0;quality=now()+20000;step("ترافیک زیاد دستگاه • بررسی مجدد پیش از تعویض");continue;}
+     }
+     if(!low){weak=0;base=base<=0?r.speed:base*.75+r.speed*.25;quality=now()+(forecast?12000:55000);step(forecast?"روند نزولی • بررسی زودتر بدون تعویض":"پایش فعال • "+display(j[0]));continue;}
      if(++weak<3){quality=probe=now()+12000;step("افت کیفیت • در انتظار تأیید افت پایدار");continue;}
     }
    }
    if(outage){delay(750);Tree verified=safe();if(!idle(verified)||!verified.disconnected()||Main.vpn(this))continue;}
    if(!outage&&!confirmed(safe(),city,j[1]))continue;if(!outage&&failures>0&&healthyNetwork(cm.getActiveNetwork())){failures=0;continue;}
+   if(outage||ultra()){
+    boolean carrier=false;for(Network n:cm.getAllNetworks()){NetworkCapabilities cap=cm.getNetworkCapabilities(n);if(cap!=null&&cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)&&cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)){carrier=true;break;}}
+    if(!carrier){step("شبکهٔ اصلی در دسترس نیست • انتظار برای بازگشت");delay(2000);continue;}
+   }
    boolean moved=false;int tries=0;
    while(tries<4){
-    check();int candidate=nextRoute(index,blocked,outage||tries>0);
+    check();int candidate=outage&&tries==0&&now()>=retryOrigin&&blocked.getOrDefault(index,0L)<=now()?index:nextRoute(index,blocked,outage||tries>0);
     if(candidate<0&&outage&&tries==0&&now()>=retryOrigin)candidate=index;if(candidate<0)break;
     String[] to=job(candidate);tries++;if(candidate==index){repeatAttempts++;retryOrigin=now()+Math.min(30000L,8000L*repeatAttempts);}
     route=display(to[0]);pair=to[1];variant=to[2];verifiedVariant="";step("تلاش برای بازیابی • "+display(to[0])+" • "+to[1]);
@@ -757,7 +868,7 @@ public final class Direct extends AccessibilityService {
     }
     blocked.put(candidate,now()+90000);
    }
-   if(moved){repeatAttempts=0;retryOrigin=0;}failures=weak=uncertain=0;quality=now()+45000;probe=now()+8000;
+   if(moved||tries>0){if(metrics!=null){if(moved)metrics.recovered++;else metrics.failedRecovery++;}trend.reset();Result event=new Result();event.status=(outage?"قطعی":"افت کیفیت")+(moved?" • بازیابی شد":" • تأیید نشد");remember(j,event,Math.max(1,now()-connectedSince));connectedSince=now();}if(moved){repeatAttempts=0;retryOrigin=now()+30000;}failures=weak=uncertain=0;quality=now()+(ultra()&&moved?100000:45000);probe=now()+8000;
    if(!moved){
     if(tries==0&&!outage){step("جایگزین مناسبی نیست • اتصال حفظ شد");continue;}
     step("بازیابی تأیید نشد • بررسی مجدد");delay(3500);
@@ -771,3 +882,5 @@ public final class Direct extends AccessibilityService {
   }
  }
 }
+
+

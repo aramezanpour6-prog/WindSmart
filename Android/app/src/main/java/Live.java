@@ -28,5 +28,5 @@ public final class Live extends BroadcastReceiver {
   d.reloadMatches();
  }
  static String text(JSONObject o){return o.optString("location")+" "+o.optString("mode")+" "+o.optString("selected")+" "+o.optString("requested")+" "+o.optString("status");}
- static double rank(JSONObject o,int sort){return Rank.value(o.optDouble("score",0),o.optDouble("speed",0),Math.round(5f*o.optInt("replies")/o.optInt("probes",3)),o.optInt("ip",-1),sort);}
+ static double rank(JSONObject o,int sort){if(sort>=4)return Rank.profile(o.optDouble("score",0),o.optDouble("speed",0),o.optInt("replies"),o.optDouble("ms",0),o.optDouble("jitter",-1),sort);return Rank.value(o.optDouble("score",0),o.optDouble("speed",0),Math.round(5f*o.optInt("replies")/o.optInt("probes",3)),o.optInt("ip",-1),sort);}
 }
