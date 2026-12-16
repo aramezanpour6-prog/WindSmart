@@ -4,10 +4,19 @@
 Find a working Windscribe route and save it for the network you use.</p>
 
 <p align="center">
-<a href="https://github.com/aramezanpour6-prog/WindSmart/releases/download/v7.1-android-5.5/WindSmart-Windows.exe"><img width="218" src="docs/Windows.svg" alt="Download Windows EXE"></a> &nbsp;
+<a href="https://github.com/aramezanpour6-prog/WindSmart/releases/latest/download/WindSmart-Windows.exe"><img width="218" src="docs/Windows.svg" alt="Download Windows EXE"></a> &nbsp;
 <a href="https://github.com/aramezanpour6-prog/WindSmart/releases/latest/download/WindSmart-Android.apk"><img width="218" src="docs/Android.svg" alt="Download Android APK"></a>
 </p>
 <p align="center"><a href="#fa">راهنمای فارسی</a> · <a href="#en">English guide</a> · <a href="https://github.com/aramezanpour6-prog/WindSmart/releases">Releases &amp; SHA-256</a> · <a href="https://github.com/aramezanpour6-prog/WindSmart/issues">گزارش مشکل / Issues</a></p>
+
+<p align="center"><b>Windows 9.0 · Android 8.0</b>　<a href="CHANGELOG.md">تغییرات کامل · Full changelog</a>　<a href="https://github.com/aramezanpour6-prog/WindSmart/releases/latest/download/SHA256.txt">SHA-256</a></p>
+
+### Ultra · انتخاب ترتیب اسکن
+در تنظیمات اسکن، ترتیب دلخواه را انتخاب و ذخیره کنید. برای استفاده از Ultra اسکن تازه بسازید. ادامهٔ صف، ترتیب قبلی را نگه می‌دارد. برای مقایسهٔ حالت‌ها به «عملکرد موتور اسکن» بروید.
+
+Choose Ultra in Scan settings, save, then start a new scan. Resume retains the saved strategy. Compare results under عملکرد موتور اسکن (Engine performance). Saved network summaries are optional and unencrypted. Keep WS1 and WS2 exports private.
+
+<table><tr><td width="50%"><img src="settings90.png" alt="Windows 9 scan settings"></td><td><img src="picker90.png" alt="Windows 9 strategy picker"></td></tr></table>
 
 <img src="docs/dashboard.png" alt="Windows dashboard with illustrative measurements" width="100%">
 
@@ -105,7 +114,7 @@ Speed is an estimate from a short download. Lower web response time is better. 5
 **Queue test** — From the repository root with JDK 17
 
     javac -encoding UTF-8 -d build Android/app/src/main/java/ScanOrder.java tests/Audit54.java
-    java -cp build app.windsmart.monitor.Audit54
+    java -cp build app.windsmart.monitor.Audit54 tests/sites66.txt
 
 </details>
 
