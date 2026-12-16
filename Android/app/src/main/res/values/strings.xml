@@ -1,0 +1,4 @@
+<resources>
+<string name="access_text">WindSmart reads Windscribe controls on screen and presses only the buttons required by your selected scan. No screenshots, passwords or messages are stored. Leave Windscribe or stop the scan to pause.</string>
+<string name="access_name">WindSmart • Windscribe scan</string>
+</resources>
