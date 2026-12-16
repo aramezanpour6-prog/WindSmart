@@ -3,7 +3,7 @@ import java.util.*;
 import java.nio.file.*;
 class Audit54{
  public static void main(String[] args)throws Exception{
- List<String> m=Files.readAllLines(Paths.get("tests/modes70.txt"));
+ List<String> m=Files.readAllLines(Paths.get("tests/modes72.txt"));
  m=ScanOrder.interleave(m);m.sort(Comparator.comparingInt(ScanOrder::priority));
  int cities=ScanOrder.locations(Files.readAllLines(Paths.get("tests/sites66.txt")).toArray(new String[0]),"").size();
  System.out.println(m.subList(0,5)+" sites="+cities);
