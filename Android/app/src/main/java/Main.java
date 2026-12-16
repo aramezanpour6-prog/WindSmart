@@ -24,7 +24,7 @@ public class Main extends Activity {
  TextView label(String text,int sz,int fg,int bg,boolean rtl){
  TextView v=new TextView(this);v.setText(text);v.setTextSize(sz);v.setTextColor(fg);v.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);v.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);v.setLineSpacing(dp(4),1);v.setPadding(dp(16),dp(13),dp(16),dp(13));if(bg!=0)v.setBackground(fill(bg));if(sz>=20)v.setTypeface(Typeface.DEFAULT_BOLD);put(v,-2);return v;}
  TextView button(String text,int bg,View.OnClickListener action){TextView v=label(text,16,Color.WHITE,bg,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(52));v.setTypeface(Typeface.DEFAULT_BOLD);v.setOnClickListener(action);v.setFocusable(true);return v;}
- void header(){dashboard=resultsPage=settingsPage=false;meter=null;totals=null;accessBadge=null;directPage=false;column.removeAllViews();root.scrollTo(0,0);TextView v=label("  WindSmart",23,Color.WHITE,ink,false);Drawable d=getDrawable(getResources().getIdentifier("mark","drawable",getPackageName()));d.setBounds(0,0,dp(40),dp(40));v.setCompoundDrawables(d,null,null,null);v.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);}
+ void header(){viewingNetwork=false;dashboard=resultsPage=settingsPage=false;meter=null;totals=null;accessBadge=null;directPage=false;column.removeAllViews();root.scrollTo(0,0);TextView v=label("  WindSmart",23,Color.WHITE,ink,false);Drawable d=getDrawable(getResources().getIdentifier("mark","drawable",getPackageName()));d.setBounds(0,0,dp(40),dp(40));v.setCompoundDrawables(d,null,null,null);v.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);}
  protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("history",0);if(!ds().getBoolean("defaults54",false)&&!Direct.working)all54();
  root=new ScrollView(this);root.setBackgroundColor(paper);column=new LinearLayout(this);column.setOrientation(1);int side=Math.max(16,(getResources().getConfiguration().screenWidthDp-600)/2);column.setPadding(dp(side),dp(16),dp(side),dp(18));root.addView(column,new ScrollView.LayoutParams(-1,-2));setContentView(root);
  if(Build.VERSION.SDK_INT>=30)root.setOnApplyWindowInsetsListener((v,i)->{Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return i;});
@@ -149,7 +149,7 @@ public class Main extends Activity {
    if(score>0){card.setFocusable(true);card.setOnClickListener(v->requestVPN("one:"+id));}}
   if(cards.getChildCount()==0)label(ids.length>0?"نتیجه‌ای برای نمایش نیست":showGood?"هنوز نتیجهٔ موفقی ندارید":"هیچ پروفایلی وارد نشده است",15,gray,Color.WHITE,true);column=parent;
  }
- public void onBackPressed(){if(dashboard){super.onBackPressed();return;}if(screen){home();return;}directUI();}
+ public void onBackPressed(){if(viewingNetwork&&activeNet!=null){library(null,0);return;}if(dashboard){super.onBackPressed();return;}if(screen){home();return;}directUI();}
  void settings(){try{startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){Toast.makeText(this,"تنظیمات دسترسی اعلان را در گوشی باز کنید",1).show();}}
  CheckBox option(String s,boolean b){CheckBox x=new CheckBox(this);x.setText(s);x.setChecked(b);x.setTextSize(16);x.setTextColor(ink);x.setMinHeight(dp(48));x.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);put(x,-2);return x;}
  void mode(boolean enabled){JobScheduler scheduler=getSystemService(JobScheduler.class);scheduler.cancel(23);if(enabled){try{enabled=scheduler.schedule(new JobInfo.Builder(23,new ComponentName(this,Monitor.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(30*60000L).build())==JobScheduler.RESULT_SUCCESS;}catch(Exception e){enabled=false;}if(!enabled)Toast.makeText(this,"زمان‌بندی انجام نشد",Toast.LENGTH_LONG).show();}prefs.edit().putBoolean("bg",enabled).apply();home();}
@@ -349,29 +349,59 @@ public class Main extends Activity {
  void all54(){
   ds().edit().putBoolean("defaults54",true).putBoolean("here",false).putBoolean("first",false).putString("countries","").putInt("proto",0).putString("port","").putInt("tweak",0).putString("preset","").putInt("routing",1).putInt("tls",1).apply();
  }
- void library(String net,int offset){
-  page("شبکه‌های من"+(net==null?"":"  •  "+net));
-  if(net!=null)button("همهٔ شبکه‌ها",gray,v->library(null,0));
-  label("مسیرهای موفق روی دستگاه می‌مانند. برای اتصال یا آزمون دوباره روی مسیر بزنید.",14,gray,Color.WHITE,true);
-  try(Networks h=new Networks(this);android.database.Cursor rows=h.getReadableDatabase().rawQuery(net==null?"SELECT net,count(*) FROM routes GROUP BY net ORDER BY max(rowid) DESC":"SELECT rowid,place,mode,cfg,info FROM routes WHERE net=? ORDER BY rowid DESC LIMIT 31 OFFSET "+offset,net==null?null:new String[]{net})){
-   if(rows.getCount()==0)label("هنوز مسیری ذخیره نشده",16,ink,Color.WHITE,true);
-   while(rows.moveToNext()){
-    String id=rows.getString(0);
-    if(net==null){button(id+"   •   "+rows.getInt(1),ink,v->library(id,0));continue;}
-    if(rows.getPosition()==30){button("بعدی",gray,v->library(net,offset+30));break;}
-    String site=rows.getString(1),mode=rows.getString(2),cfg=rows.getString(3);
-    String name=Direct.display(site)+"\n"+mode+"   •   "+Direct.display(cfg)+"\n"+rows.getString(4);
-    TextView card=button(name,ink,v->new AlertDialog.Builder(this).setTitle(Direct.display(site)).setItems(new String[]{"اتصال و سنجش","تست مجدد و قطع اتصال","حذف از این شبکه"},(d,w)->{
-     if(Direct.working){toast("ابتدا اسکن را متوقف کنید");return;}
-     if(w==2){try(Networks db=new Networks(this)){db.getWritableDatabase().delete("routes","rowid=?",new String[]{id});}library(null,0);return;}
-     ds().edit().putString("libPlace",site).putString("libMode",mode).putString("libCfg",cfg).apply();launchScan(false,false,w==0?-2:-3);
-    }).show());
-    card.setSingleLine(false);card.setMaxLines(6);card.getLayoutParams().height=-2;
-   }
-   if(offset>0)button("قبلی",gray,v->library(net,offset-30));
-  }
+ boolean viewingNetwork;
+ String activeNet;
+ void library(String net,int offset){library(net,offset,"");}
+ TextView tileText(LinearLayout parent,String value,int size,int color,boolean rtl){
+  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+  t.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);t.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);
+  t.setPadding(dp(6),dp(5),dp(6),dp(5));t.setLineSpacing(dp(3),1);
+  if(size>=17)t.setTypeface(Typeface.DEFAULT_BOLD);parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;
  }
- void directUI(){
+ void library(String net,int offset,String query){
+  page("شبکه‌های من");viewingNetwork=true;activeNet=net;
+  if(net!=null)button("بازگشت به شبکه‌ها",ink,v->library(null,0));
+  label(net==null?"اینترنت‌های ذخیره‌شده\nبرای دیدن مسیرهای موفق، شبکه را انتخاب کنید.":net+"\nتست مجدد پس از سنجش اتصال را قطع می‌کند.",16,Color.WHITE,ink,true);
+  EditText input=new EditText(this);input.setHint(net==null?"جست‌وجوی نام شبکه":"شهر، پورت، پروتکل یا تنظیم");input.setSingleLine();input.setBackground(fill(Color.WHITE));input.setPadding(dp(14),dp(12),dp(14),dp(12));input.setTextColor(ink);input.setHintTextColor(gray);input.setText(query);input.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);put(input,-2);
+  input.setOnEditorActionListener((v,action,event)->{if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;library(net,0,input.getText().toString().trim());return true;});
+  pairButtons("جست‌وجو",v->library(net,0,input.getText().toString().trim()),"نمایش همه",v->library(net,0));
+  String sql=net==null?"SELECT net,count(*) FROM routes WHERE instr(lower(net),lower(?))>0 GROUP BY net ORDER BY max(rowid) DESC":"SELECT rowid,place,mode,cfg,info FROM routes WHERE net=? AND instr(lower(place||' '||mode||' '||cfg),lower(?))>0 ORDER BY rowid DESC";
+  try(Networks h=new Networks(this);android.database.Cursor rows=h.getReadableDatabase().rawQuery(sql+" LIMIT 13 OFFSET "+offset,net==null?new String[]{query}:new String[]{net,query})){
+   if(rows.getCount()==0)label(query.isEmpty()?"مسیر موفقی ذخیره نشده است. هنگام شروع اسکن نام شبکه را وارد کنید.":"نتیجه‌ای پیدا نشد. نمایش همه را بزنید.",16,ink,Color.WHITE,true);
+   while(rows.moveToNext()){
+    if(rows.getPosition()==12){button("صفحهٔ بعد",violet,v->library(net,offset+12,query));break;}
+    String id=rows.getString(0);
+    LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(12),dp(10),dp(12),dp(12));panel.setBackground(fill(Color.WHITE));put(panel,-2);
+    if(net==null){
+     tileText(panel,id,19,ink,true);tileText(panel,rows.getInt(1)+" مسیر موفق     •     مشاهدهٔ مسیرها  ←",15,mint,true);
+     panel.setOnClickListener(v->library(id,0));panel.setFocusable(true);continue;
+    }
+    String site=rows.getString(1),mode=rows.getString(2),cfg=rows.getString(3);
+    tileText(panel,Direct.display(site),17,ink,false);tileText(panel,mode+"   •   "+Direct.display(cfg),14,gray,false);
+    tileText(panel,rows.getString(4),15,mint,false).setBackground(fill(0xffe1f7ef));
+    LinearLayout actions=new LinearLayout(this);actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);actions.setPadding(0,dp(10),0,0);panel.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+    boolean stack=getResources().getConfiguration().screenWidthDp<350||getResources().getConfiguration().fontScale>1.2f;actions.setOrientation(stack?1:0);
+    for(int i=0;i<3;i++){
+     final int action=i;
+     TextView t=tileText(actions,new String[]{"اتصال","تست مجدد","حذف"}[i],14,i==2?0xff9c2142:Color.WHITE,true);
+     t.setGravity(Gravity.CENTER);t.setMinHeight(dp(48));t.setBackground(fill(i==0?violet:i==1?ink:0xffffedf1));
+     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(stack?-1:0,-2,stack?0:1);lp.setMargins(dp(2),dp(2),dp(2),dp(2));t.setLayoutParams(lp);t.setFocusable(true);
+     t.setOnClickListener(v->{
+      if(Direct.working){toast("ابتدا اسکن را متوقف کنید");return;}
+      if(action==2){
+       new AlertDialog.Builder(this).setTitle("حذف مسیر از "+net+"؟").setMessage(Direct.display(site)+"\n"+mode+"\nسوابق اسکن باقی می‌ماند.").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{
+        if(Direct.working)return;
+        try(Networks db=new Networks(this)){db.getWritableDatabase().delete("routes","rowid=? AND net=? AND place=? AND mode=? AND cfg=?",new String[]{id,net,site,mode,cfg});}
+        library(net,0,query);
+       }).show();return;
+      }
+      ds().edit().putString("libPlace",site).putString("libMode",mode).putString("libCfg",cfg).apply();launchScan(false,false,action==0?-2:-3);
+     });
+    }
+   }
+   if(offset>0)button("صفحهٔ قبل",gray,v->library(net,offset-12,query));
+  }
+ } void directUI(){
   prefs.edit().putBoolean("started46",true).apply();
   screen=false;status=null;header();directPage=true;dashboard=true;
   boolean running=wasRunning=Direct.working,ready=wasReady=Direct.service!=null;
