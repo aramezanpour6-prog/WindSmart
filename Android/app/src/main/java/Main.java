@@ -13,7 +13,7 @@ import java.io.*;
 import java.net.*;
 import javax.net.ssl.HttpsURLConnection;
 public class Main extends Activity {
- static final int ink=0xff171939,violet=0xff5148d9,mint=0xff08745e,paper=0xfff2f4fb,gray=0xff4b5471;
+ static final int ink=0xff151c38,violet=0xff5044d5,mint=0xff056854,paper=0xfff5f6fc,gray=0xff495474;
  LinearLayout column;ScrollView root; SharedPreferences prefs;TextView status,elapsed;
  static volatile boolean foreground,busy,cancel;TextView control;
  static volatile long started;static volatile String progress="";
@@ -22,13 +22,111 @@ public class Main extends Activity {
  GradientDrawable fill(int color){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(18));return g;}
  void put(View v,int h){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,h);lp.bottomMargin=dp(12);column.addView(v,lp);}
  TextView label(String text,int sz,int fg,int bg,boolean rtl){
- TextView v=new TextView(this);v.setText(text);v.setTextSize(sz);v.setTextColor(fg);v.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);v.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);v.setLineSpacing(dp(4),1);v.setPadding(dp(16),dp(13),dp(16),dp(13));if(bg!=0)v.setBackground(fill(bg));if(sz>=20)v.setTypeface(Typeface.DEFAULT_BOLD);put(v,-2);return v;}
- TextView button(String text,int bg,View.OnClickListener action){TextView v=label(text,16,Color.WHITE,bg,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(52));v.setTypeface(Typeface.DEFAULT_BOLD);v.setOnClickListener(action);v.setFocusable(true);return v;}
- void header(){viewingNetwork=false;dashboard=resultsPage=settingsPage=false;meter=null;totals=null;accessBadge=null;directPage=false;column.removeAllViews();root.scrollTo(0,0);TextView v=label("  WindSmart",23,Color.WHITE,ink,false);Drawable d=getDrawable(getResources().getIdentifier("mark","drawable",getPackageName()));d.setBounds(0,0,dp(40),dp(40));v.setCompoundDrawables(d,null,null,null);v.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);}
+ TextView v=new TextView(this);v.setText(text);v.setTextSize(sz);v.setTextColor(fg);v.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);v.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);v.setLineSpacing(dp(4),1);v.setPadding(dp(16),dp(13),dp(16),dp(13));if(bg!=0)v.setBackground(fill(bg));if(sz>=18&&bg==0)v.setPadding(dp(4),dp(9),dp(4),dp(2));if(sz>=18)v.setTypeface(Typeface.DEFAULT_BOLD);put(v,-2);return v;}
+ TextView button(String text,int bg,View.OnClickListener action){TextView v=label(text,16,Color.WHITE,bg,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(52));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x30ffffff),fill(bg),null));v.setTypeface(Typeface.DEFAULT_BOLD);v.setOnClickListener(action);v.setFocusable(true);return v;}
+ final class TabIcon extends Drawable {
+  final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final int slot;
+  TabIcon(int slot){this.slot=slot;setBounds(0,0,dp(22),dp(22));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.85f);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStrokeCap(Paint.Cap.ROUND);}
+  public void draw(Canvas canvas){
+   Rect r=getBounds();int save=canvas.save();canvas.translate(r.left,r.top);canvas.scale(r.width()/24f,r.height()/24f);paint.setColor(activeTab==slot?violet:gray);
+   if(slot==0){
+    canvas.drawCircle(12,12,9,paint);canvas.drawCircle(12,12,4,paint);canvas.drawLine(12,12,19,5,paint);
+   }else if(slot==1){
+    canvas.drawLine(3,21,21,21,paint);canvas.drawLine(6,16,6,10,paint);canvas.drawLine(12,16,12,3,paint);canvas.drawLine(18,16,18,7,paint);
+   }else if(slot==2){
+    for(int i=0;i<3;i++){int a=2+i*4;canvas.drawArc(12-a,19-a,12+a,19+a,225,90,false,paint);}
+    canvas.drawCircle(12,19,1,paint);
+   }else{
+    canvas.drawCircle(12,4,2,paint);canvas.drawLine(3,8,12,10,paint);canvas.drawLine(12,10,21,8,paint);canvas.drawLine(12,10,12,14,paint);canvas.drawLine(12,14,7,21,paint);canvas.drawLine(12,14,17,21,paint);
+   }
+   canvas.restoreToCount(save);
+  }
+  public void setAlpha(int alpha){paint.setAlpha(alpha);}
+  public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);}
+  public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+ }
+ LinearLayout nav;
+ TextView[] tabs=new TextView[4];
+ int activeTab=-1;
+ boolean compact(){return getResources().getConfiguration().screenWidthDp<355||getResources().getConfiguration().fontScale>1.15f;}
+ void selectTab(int selected){
+  activeTab=selected;
+  for(int k=0;k<tabs.length;k++){
+   TextView t=tabs[k];t.invalidate();boolean chosen=k==selected;t.setSelected(chosen);t.setTextColor(chosen?violet:gray);
+   t.setBackground(fill(chosen?0xffeceaff:Color.TRANSPARENT));t.setTypeface(chosen?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+  }
+ }
+ void shell(){
+  LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(paper);
+  getWindow().setStatusBarColor(paper);getWindow().setNavigationBarColor(Color.WHITE);
+  getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+  root=new ScrollView(this);root.setFillViewport(true);root.setVerticalScrollBarEnabled(false);
+  column=new LinearLayout(this);column.setOrientation(1);
+  int side=Math.max(14,(getResources().getConfiguration().screenWidthDp-620)/2);
+  column.setPadding(dp(side),dp(10),dp(side),dp(20));root.addView(column,new ScrollView.LayoutParams(-1,-2));
+  shell.addView(root,new LinearLayout.LayoutParams(-1,0,1));
+  nav=new LinearLayout(this);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);nav.setBackgroundColor(Color.WHITE);nav.setElevation(dp(8));nav.setBaselineAligned(false);
+  nav.setPadding(dp(6),dp(7),dp(6),dp(7));
+  String[] names={"اسکن","نتایج","شبکه‌ها","دسترسی"};
+  for(int k=0;k<4;k++){
+   final int idx=k;TextView t=tabs[k]=new TextView(this);t.setText(names[k]);t.setCompoundDrawables(null,new TabIcon(k),null,null);t.setCompoundDrawablePadding(dp(3));t.setTextSize(compact()?12:14);t.setMinHeight(dp(50));t.setGravity(Gravity.CENTER);t.setFocusable(true);t.setPadding(dp(1),dp(6),dp(1),dp(6));
+   t.setOnClickListener(v->{switch(idx){case 0:directUI();break;case 1:directRows(0);break;case 2:library(null,0);break;default:accessPage();}});
+   nav.addView(t,new LinearLayout.LayoutParams(0,-1,1));
+  }
+  shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));setContentView(shell);
+  if(Build.VERSION.SDK_INT>=30)shell.setOnApplyWindowInsetsListener((v,i)->{Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return i;});
+ }
+ void header(){
+  viewingNetwork=false;dashboard=resultsPage=settingsPage=false;meter=null;totals=null;accessBadge=null;directPage=false;column.removeAllViews();root.scrollTo(0,0);selectTab(-1);column.animate().cancel();column.setAlpha(0.75f);column.animate().alpha(1f).setDuration(140).start();
+  LinearLayout brand=new LinearLayout(this);brand.setGravity(Gravity.CENTER_VERTICAL);brand.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);brand.setBaselineAligned(false);put(brand,-2);
+  TextView word=new TextView(this);word.setText("WindSmart");word.setTypeface(Typeface.DEFAULT_BOLD);word.setTextSize(compact()?17:21);word.setTextColor(ink);word.setGravity(Gravity.CENTER_VERTICAL);
+  Drawable d=getDrawable(getResources().getIdentifier("mark","drawable",getPackageName()));if(d!=null){d.setBounds(0,0,dp(34),dp(34));word.setCompoundDrawables(d,null,null,null);word.setCompoundDrawablePadding(dp(8));}
+  brand.addView(word,new LinearLayout.LayoutParams(0,-2,1));
+  TextView guide=new TextView(this);guide.setText("راهنما");guide.setTextColor(violet);guide.setGravity(Gravity.CENTER);guide.setTextSize(14);guide.setMinHeight(dp(48));guide.setMinWidth(dp(66));guide.setFocusable(true);guide.setOnClickListener(v->guidePage());brand.addView(guide);
+ }
+ String serviceStatus(){
+  if(Direct.service!=null)return "دسترس‌پذیری متصل است";
+  try{
+   android.view.accessibility.AccessibilityManager manager=getSystemService(android.view.accessibility.AccessibilityManager.class);
+   ComponentName id=new ComponentName(this,Direct.class);
+   String enabled=android.provider.Settings.Secure.getString(getContentResolver(),android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+   if(enabled!=null)for(String key:enabled.split(":"))if(id.equals(ComponentName.unflattenFromString(key)))return "در تنظیمات روشن است، اما سرویس هنوز متصل نشده. چند ثانیه صبر کنید. اگر وصل نشد، سرویس WindSmart را خاموش و دوباره روشن کنید.";
+   for(android.accessibilityservice.AccessibilityServiceInfo service:manager.getInstalledAccessibilityServiceList()){
+    android.content.pm.ServiceInfo si=service.getResolveInfo().serviceInfo;
+    if(si!=null&&id.equals(new ComponentName(si.packageName,si.name)))return "سرویس نصب شده و خاموش است. در دسترس‌پذیری، WindSmart را روشن کنید.";
+   }
+   return "سرویس در فهرست سیستم دیده نشد. در اطلاعات برنامه، محدودیت‌های نصب را بررسی کنید. برنامه و Windscribe باید در یک پروفایل گوشی باشند.";
+  }catch(Exception e){return "وضعیت سرویس نامشخص است. تنظیمات دسترس‌پذیری را بررسی کنید.";}
+ }
+ long accessChecked;
+ void showAccessState(){
+  if(accessBadge==null||SystemClock.elapsedRealtime()-accessChecked<1800)return;
+  accessChecked=SystemClock.elapsedRealtime();boolean on=Direct.service!=null;
+  String state=serviceStatus();
+  if(!state.contentEquals(accessBadge.getText())){
+   accessBadge.setText(state);accessBadge.setTextColor(on?mint:0xff784600);accessBadge.setBackground(fill(on?0xffdcfaee:0xfffff1bc));
+  }
+ }
+ void accessPage(){
+  page("دسترس‌پذیری و اعلان‌ها");selectTab(3);
+  accessChecked=-2000;accessBadge=label("",15,ink,Color.WHITE,true);showAccessState();
+  button("باز کردن دسترس‌پذیری گوشی",violet,v->access());
+  button("بررسی دوبارهٔ سرویس",gray,v->{accessChecked=-2000;showAccessState();if(Direct.service!=null)toast("سرویس متصل است");});
+  label("۱    انتخاب سرویس",18,ink,0,true);
+  label("در تنظیمات دسترس‌پذیری وارد «برنامه‌های نصب‌شده» یا «برنامه‌های دانلودشده» شوید. WindSmart را انتخاب و «استفاده از سرویس» را فعال کنید. روشن کردن میان‌بر به‌تنهایی کافی نیست.",15,ink,Color.WHITE,true);
+  label("WindSmart • Windscribe scan",15,violet,0xffeceaff,false);
+  label("۲    اگر سرویس نیست یا کلید خاکستری است",18,ink,0,true);
+  label("فقط اگر منبع نصب مورد اعتماد است، در اطلاعات برنامه از منوی سه‌نقطه گزینهٔ Allow restricted settings را در صورت وجود بزنید. به تنظیمات دسترس‌پذیری برگردید. بعد از به‌روزرسانی ممکن است لازم باشد سرویس را دوباره روشن کنید. برای لغو دسترسی همین کلید را خاموش کنید.",15,ink,Color.WHITE,true);
+  button("اطلاعات برنامه و محدودیت‌ها",gray,v->appDetails());
+  label("۳    پیشرفت و توقف از اعلان",18,ink,0,true);
+  boolean notify=getSystemService(NotificationManager.class).areNotificationsEnabled();
+  label((notify?"اعلان‌های برنامه مجاز است.":"اعلان‌ها خاموش‌اند.")+" برای نمایش مسیر و توقف، اعلان اسکن را فعال کنید. اجازهٔ خواندن اعلان‌های دیگر برای اسکن مستقیم لازم نیست.",15,ink,Color.WHITE,true);
+  button("تنظیمات اعلان‌ها",gray,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){appDetails();}});
+  button("بازگشت به اسکن",mint,v->directUI());
+ }
+ void appDetails(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("تنظیمات گوشی، برنامه‌ها، WindSmart");}}
  protected void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("history",0);if(!ds().getBoolean("defaults54",false)&&!Direct.working)all54();
- root=new ScrollView(this);root.setBackgroundColor(paper);column=new LinearLayout(this);column.setOrientation(1);int side=Math.max(16,(getResources().getConfiguration().screenWidthDp-600)/2);column.setPadding(dp(side),dp(16),dp(side),dp(18));root.addView(column,new ScrollView.LayoutParams(-1,-2));setContentView(root);
- if(Build.VERSION.SDK_INT>=30)root.setOnApplyWindowInsetsListener((v,i)->{Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return i;});
- boolean updated=prefs.contains("guide45")||prefs.contains("mode2")||prefs.getBoolean("started46",false);if("ws.results".equals(getIntent().getAction())||Direct.working)directUI();else if(Engine.running())routes();else if(updated)directUI();else welcome();changes(true);}
+ shell(); boolean updated=prefs.contains("guide45")||prefs.contains("mode2")||prefs.getBoolean("started46",false);if("ws.results".equals(getIntent().getAction())||Direct.working)directUI();else if(Engine.running())routes();else if(updated)directUI();else welcome();changes(true);}
   void scanWarning(){
  TextView box=label("⚠  پیش از اسکن مستقیم\nبار اول در Windscribe یک‌بار دستی وصل شوید و منتظر وضعیت Connected بمانید.\nصفحه تا پایان اسکن به‌طور خودکار روشن می‌ماند و ممکن است کم‌نور شود. گوشی را قفل نکنید. هر دو برنامه باید باز بمانند. Windscribe روی صفحه باشد و WindSmart در پس‌زمینه بماند. رفتن به برنامه‌ای دیگر ممکن است اسکن را متوقف کند.",16,0xff563900,0xfffff1bc,true);
  GradientDrawable bg=fill(0xfffff1bc);bg.setStroke(dp(1),0xffe6b541);box.setBackground(bg);
@@ -151,11 +249,11 @@ public class Main extends Activity {
  }
  public void onBackPressed(){if(viewingNetwork&&activeNet!=null){library(null,0);return;}if(dashboard){super.onBackPressed();return;}if(screen){home();return;}directUI();}
  void settings(){try{startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){Toast.makeText(this,"تنظیمات دسترسی اعلان را در گوشی باز کنید",1).show();}}
- CheckBox option(String s,boolean b){CheckBox x=new CheckBox(this);x.setText(s);x.setChecked(b);x.setTextSize(16);x.setTextColor(ink);x.setMinHeight(dp(48));x.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);put(x,-2);return x;}
+ CheckBox option(String s,boolean b){CheckBox x=new CheckBox(this);x.setText(s);x.setBackground(fill(Color.WHITE));x.setPadding(dp(12),dp(10),dp(12),dp(10));x.setButtonTintList(android.content.res.ColorStateList.valueOf(violet));x.setChecked(b);x.setTextSize(16);x.setTextColor(ink);x.setMinHeight(dp(48));x.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);put(x,-2);return x;}
  void mode(boolean enabled){JobScheduler scheduler=getSystemService(JobScheduler.class);scheduler.cancel(23);if(enabled){try{enabled=scheduler.schedule(new JobInfo.Builder(23,new ComponentName(this,Monitor.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(30*60000L).build())==JobScheduler.RESULT_SUCCESS;}catch(Exception e){enabled=false;}if(!enabled)Toast.makeText(this,"زمان‌بندی انجام نشد",Toast.LENGTH_LONG).show();}prefs.edit().putBoolean("bg",enabled).apply();home();}
  static boolean vpn(Context c){ConnectivityManager m=c.getSystemService(ConnectivityManager.class);NetworkCapabilities n=m.getNetworkCapabilities(m.getActiveNetwork());return n!=null&&n.hasTransport(NetworkCapabilities.TRANSPORT_VPN);}
  Runnable tick=new Runnable(){public void run(){refresh();handler.postDelayed(this,800);}};
- protected void onResume(){super.onResume();foreground=true;handler.post(tick);Link.reload();}
+ protected void onResume(){super.onResume();accessChecked=-2000;if(activeTab==3)accessPage();foreground=true;handler.post(tick);Link.reload();}
  protected void onPause(){foreground=false;handler.removeCallbacks(tick);super.onPause();}
  String lastLog="";
  void refresh(){if(dashboard&&(wasRunning!=Direct.working||wasReady!=(Direct.service!=null))){directUI();return;}showAccessState();if(directPage){stats();return;}if(screen){refreshRoutes();return;}if(status==null)return;boolean link=prefs.getBoolean("link",false);
@@ -225,10 +323,10 @@ public class Main extends Activity {
  if(dashboard){
   int cursor=p.getInt("cursor",0),total=p.getInt("total",0);
   String state=Direct.working?Direct.progress:p.getString("state",Direct.service==null?"برای شروع، دسترسی را فعال کنید":"آمادهٔ اسکن");
-  String line=(Direct.service==null?"دسترسی غیرفعال":"دسترسی فعال")+"   •   "+String.format(Locale.US,"%02d:%02d:%02d",sec/3600,sec/60%60,sec%60)+"\n"+state;
+  String line="زمان اسکن   "+String.format(Locale.US,"%02d:%02d:%02d",sec/3600,sec/60%60,sec%60)+"\n"+state;
   if(!line.contentEquals(directBanner.getText()))directBanner.setText(line);
   meter.setIndeterminate(Direct.working&&total==0);meter.setMax(Math.max(1,total));meter.setProgress(cursor);
-  String summary="آزمون  "+cursor+" از "+total+"     •     موفق  "+p.getInt("success",0);
+  String summary=total==0?"پیش از شروع، دسترسی و اتصال را بررسی کنید":"آزمون  "+cursor+" از "+total+"     •     موفق  "+p.getInt("success",0);
   if(!summary.contentEquals(totals.getText()))totals.setText(summary);return;
  } directBanner.setText((Direct.service==null?"دسترسی غیرفعال":"دسترسی فعال")+"   •   "+sec+" ثانیه\n"+(Direct.working?Direct.progress:p.getString("state","آمادهٔ تنظیم"))+"\n"+p.getString("report","")+"\nآزمون "+p.getInt("cursor",0)+" از "+p.getInt("total",0)+"   •   موفق "+p.getInt("success",0));}
  void menu(String title,String key,String[] values){
@@ -239,14 +337,6 @@ public class Main extends Activity {
  EditText e=new EditText(this);e.setSingleLine();e.setTextColor(ink);e.setHintTextColor(gray);e.setHint(hint);e.setText(ds().getString(key,""));e.setBackground(fill(Color.WHITE));e.setPadding(dp(14),dp(12),dp(14),dp(12));e.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);put(e,-2);
  e.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(android.text.Editable s){ds().edit().putString(key,s.toString().trim()).apply();}});return e;}
  TextView accessBadge;
- void showAccessState(){
-  if(accessBadge==null)return;
-  boolean on=Direct.service!=null;
-  String state=on?"✓  دسترس‌پذیری فعال است • آمادهٔ اسکن":"دسترس‌پذیری هنوز فعال نیست";
-  if(!state.contentEquals(accessBadge.getText())){
-   accessBadge.setText(state);accessBadge.setTextColor(on?mint:0xff784600);accessBadge.setBackground(fill(on?0xffdcfaee:0xfffff1bc));
-  }
- }
  void accessibilityGuide(){
   label("فعال‌سازی دسترس‌پذیری  •  Accessibility",18,ink,0,true);
   accessBadge=label("",15,ink,Color.WHITE,true);showAccessState();
@@ -266,7 +356,7 @@ public class Main extends Activity {
  if(code==942){if(grants.length==0||grants[0]!=0)toast("اعلان زنده فعال نشد. از تنظیمات اعلان برنامه می‌توانید فعالش کنید.");confirmScan(askingResume,askingInventory,askingReplay);}
  }
  void launchScan(boolean resume,boolean inventory,int replay){
- if(Direct.service==null){access();return;}
+ if(Direct.service==null){accessPage();return;}
  if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0&&!prefs.getBoolean("askedLive42",false)){
  askingResume=resume;askingInventory=inventory;askingReplay=replay;
  prefs.edit().putBoolean("askedLive42",true).apply();
@@ -281,7 +371,7 @@ public class Main extends Activity {
  startDialog(resume,inventory,replay);
  }
  void startDialog(boolean resume,boolean inventory,int replay){
- if(Direct.service==null){access();return;}
+ if(Direct.service==null){accessPage();return;}
  Intent i=getPackageManager().getLaunchIntentForPackage(Direct.PKG);if(i==null){toast("برنامهٔ اصلی Windscribe پیدا نشد");return;}
  if(resume&&replay<0&&ds().getInt("cursor",0)>=ds().getInt("total",0)){toast("صف ناتمام ندارید");return;}
  CheckBox key=new CheckBox(this);key.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);key.setText("اگر سقف کلید WireGuard پر شد، فقط یک بار در این اجرا قدیمی‌ترین کلید حسابم حذف شود. ممکن است دستگاه دیگری قطع شود.");key.setTextColor(ink);key.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -290,11 +380,11 @@ public class Main extends Activity {
  AutoCompleteTextView network=new AutoCompleteTextView(this);network.setHint("نام شبکه یا اپراتور");network.setSingleLine(true);
  network.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"همراه اول","ایرانسل","رایتل","شاتل موبایل","آسیاتک","مخابرات","مبین‌نت","آپتل","سامانتل","شاتل","های‌وب","پارس آنلاین"}));
  network.setOnClickListener(v->network.showDropDown());network.setText(ds().getString("alias:"+detected,detected),false);
- form.addView(network);form.addView(key);
- new AlertDialog.Builder(this).setView(form).setTitle(replay<=-2?"اجرای مسیر از شبکه‌های من":resume?"اجرای مسیرهای ذخیره‌شده":"جایگزینی صف و نتایج قبلی").setMessage("نام شبکه را برای ذخیرهٔ موفق‌ها بررسی کنید. اسکن اتصال را تغییر می‌دهد و تنظیمات تغییر یافته باقی می‌مانند. بین اتصال‌ها ممکن است ترافیک خارج از VPN عبور کند. برای سنجش هر مسیر متصل حدود ۶۴ کیلوبایت از Cloudflare دریافت می‌شود و این سرویس آی‌پی خروجی را می‌بیند. مهلت هر تلاش اتصال ۴ ثانیه است. کل صف محدودیت زمانی ندارد و ممکن است ساعت‌ها طول بکشد. برای توقف، اعلان را باز کنید و «توقف اسکن» را بزنید. صفحه در طول اسکن روشن می‌ماند. Windscribe را در پیش‌زمینه نگه دارید.").setNegativeButton("انصراف",null).setPositiveButton("شروع",(d,w)->{
+ form.setPadding(dp(18),dp(8),dp(18),dp(8));form.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);tileText(form,"ذخیرهٔ مسیرهای موفق برای",15,gray,true);network.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);network.setBackground(fill(paper));network.setPadding(dp(12),dp(12),dp(12),dp(12));form.addView(network);form.addView(key);ScrollView body=new ScrollView(this);body.addView(form);
+ tileText(form,"اتصال و تنظیمات تغییر می‌کنند. بین آزمون‌ها ممکن است ترافیک خارج از VPN عبور کند. هر سنجش حدود ۶۴ کیلوبایت از Cloudflare دریافت می‌کند و این سرویس آی‌پی خروجی را می‌بیند. برای توقف از اعلان استفاده کنید. Windscribe را روی صفحه نگه دارید.",14,gray,true);new AlertDialog.Builder(this).setView(body).setTitle((replay==-2||replay==-3)?"اجرای مسیر ذخیره‌شده":resume?"ادامهٔ صف قبلی":ds().getInt("total",0)>0?"جایگزینی صف و نتایج قبلی":"شروع اسکن").setNegativeButton("انصراف",null).setPositiveButton("شروع",(d,w)->{
  if(Direct.working||Engine.running()||busy||importing){toast("عملیات دیگری فعال است");return;}
- String alias=network.getText().toString().trim();if(alias.isEmpty())alias="عمومی";ds().edit().putString("profile54",alias).putString("alias:"+detected,alias).putInt("replay",replay).putBoolean("once",key.isChecked()).apply();
- try{startActivity(i);if(!Direct.begin(resume,inventory))toast("سرویس آماده نیست");}catch(Exception x){toast("باز کردن برنامه ممکن نشد");}}).show();}
+ if(replay==-4)all54();String alias=network.getText().toString().trim();if(alias.isEmpty())alias="عمومی";ds().edit().putString("profile54",alias).putString("alias:"+detected,alias).putInt("replay",replay==-4?-1:replay).putBoolean("once",key.isChecked()).apply();
+ if(Direct.service==null){accessPage();return;}try{if(!Direct.begin(resume,inventory)){toast("سرویس آماده نیست");accessPage();return;}startActivity(i);}catch(Exception x){Direct.stopScan();toast("باز کردن برنامه ممکن نشد");}}).show();}
  static final String[] PRIORITIES={"متعادل","سرعت","پایداری","ثبات آی‌پی"};
  boolean dashboard,resultsPage,settingsPage,wasRunning,wasReady;
  ProgressBar meter;
@@ -324,7 +414,7 @@ public class Main extends Activity {
   }catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
  }
  void pairButtons(String a,View.OnClickListener one,String b,View.OnClickListener two){
-  LinearLayout parent=column,row=new LinearLayout(this);row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+  if(compact()){button(a,ink,one);button(b,gray,two);return;}LinearLayout parent=column,row=new LinearLayout(this);row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   put(row,-2);column=row;
   TextView first=button(a,ink,one),second=button(b,ink,two);column=parent;
   row.setBaselineAligned(false);
@@ -335,17 +425,16 @@ public class Main extends Activity {
  }
  void page(String title){
   header();status=null;screen=false;settingsPage=true;
-  button("بازگشت به اسکن",gray,v->directUI());label(title,21,ink,0,true);
+  label(title,22,ink,0,true);
  }
  void welcome(){
   header();screen=false;status=null;
-  label("اولین اتصال",23,ink,0,true);
-  label("۱   زبان Windscribe را انگلیسی کنید و یک‌بار دستی وصل شوید.\n\n۲   برای انتخاب خودکار مسیرها، دسترس‌پذیری WindSmart را فعال کنید.\n\n۳   به برنامه برگردید و «شروع اسکن» را بزنید. برای WireGuard هم نیازی به فایل ندارید.",16,ink,Color.WHITE,true);
-  button("باز کردن Windscribe",ink,v->{Intent i=getPackageManager().getLaunchIntentForPackage(Direct.PKG);if(i!=null)startActivity(i);else toast("Windscribe پیدا نشد");});
+  label("مسیر مناسب اینترنتت را پیدا کن",23,ink,0,true);label("هر شبکه، مسیرهای خودش را دارد. نتایج روی همین گوشی ذخیره می‌شوند.",15,gray,Color.WHITE,true);
+  label("۱   زبان Windscribe را انگلیسی کنید و یک‌بار دستی وصل شوید.\n\n۲   برای انتخاب خودکار مسیرها، دسترس‌پذیری WindSmart را فعال کنید.\n\n۳   در تب اسکن، همهٔ سرورها یا مسیر دلخواه را انتخاب کنید. نتایج و شبکه‌های ذخیره‌شده از نوار پایین در دسترس‌اند.",16,ink,Color.WHITE,true);
+  button("باز کردن Windscribe",ink,v->openClient());
   button("راهنمای فعال‌سازی دسترسی",violet,v->accessPage());
   button("ورود به صفحهٔ اسکن",mint,v->directUI());keyGuide();
  }
- void accessPage(){page("اتصال به Windscribe");accessibilityGuide();button("برگشت به اسکن",mint,v->directUI());}
  void all54(){
   ds().edit().putBoolean("defaults54",true).putBoolean("here",false).putBoolean("first",false).putString("countries","").putInt("proto",0).putString("port","").putInt("tweak",0).putString("preset","").putInt("routing",1).putInt("tls",1).apply();
  }
@@ -359,7 +448,7 @@ public class Main extends Activity {
   if(size>=17)t.setTypeface(Typeface.DEFAULT_BOLD);parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;
  }
  void library(String net,int offset,String query){
-  page("شبکه‌های من");viewingNetwork=true;activeNet=net;
+  page("شبکه‌های من");selectTab(2);viewingNetwork=true;activeNet=net;
   if(net!=null)button("بازگشت به شبکه‌ها",ink,v->library(null,0));
   label(net==null?"اینترنت‌های ذخیره‌شده\nبرای دیدن مسیرهای موفق، شبکه را انتخاب کنید.":net+"\nتست مجدد پس از سنجش اتصال را قطع می‌کند.",16,Color.WHITE,ink,true);
   EditText input=new EditText(this);input.setHint(net==null?"جست‌وجوی نام شبکه":"شهر، پورت، پروتکل یا تنظیم");input.setSingleLine();input.setBackground(fill(Color.WHITE));input.setPadding(dp(14),dp(12),dp(14),dp(12));input.setTextColor(ink);input.setHintTextColor(gray);input.setText(query);input.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);put(input,-2);
@@ -402,36 +491,45 @@ public class Main extends Activity {
    if(offset>0)button("صفحهٔ قبل",gray,v->library(net,offset-12,query));
   }
  } void directUI(){
-  prefs.edit().putBoolean("started46",true).apply();
-  screen=false;status=null;header();directPage=true;dashboard=true;
+  prefs.edit().putBoolean("started46",true).apply();screen=false;status=null;header();directPage=true;dashboard=true;selectTab(0);
   boolean running=wasRunning=Direct.working,ready=wasReady=Direct.service!=null;
   SharedPreferences p=ds();int total=p.getInt("total",0),cursor=p.getInt("cursor",0);
-  directBanner=label("",16,ink,Color.WHITE,true);
-  meter=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-  meter.setProgressTintList(android.content.res.ColorStateList.valueOf(violet));put(meter,dp(9));
-  totals=label("",15,mint,0xffdbf7eb,true);totals.setGravity(Gravity.CENTER);stats();
-  if(!running){
-   label("⚠  بار اول در Windscribe دستی وصل شوید. موقع اسکن، Windscribe روی صفحه و WindSmart باز بماند. صفحه روشن می‌ماند؛ گوشی را قفل نکنید.",14,0xff674100,0xffffefb8,true);
-   if(!ready)button("فعال‌سازی دسترسی برای اسکن",violet,v->accessPage());
-   else {
-    menu("ترتیب اسکن","scheme54",new String[]{"پیشنهادی • WG 80، 53، IKEv2، UDP، TCP","تصادفی","دور کامل همهٔ مکان‌ها"});
-    button("اسکن همهٔ "+ServerCatalog.read(this).length+" سرور و تمام تنظیمات",violet,v->{all54();launchScan(false,false,-1);});
-    if(total>cursor)button("ادامهٔ اسکن  •  "+(total-cursor)+" باقی‌مانده",mint,v->launchScan(true,false,-1));
-    button("اسکن جدید با فیلترهای من",violet,v->launchScan(false,false,-1));
-   }
-  }else button("توقف اسکن یا پایش",0xffa32d4c,v->{Direct.stopScan();v.setEnabled(false);((TextView)v).setText("در حال توقف…");});
-  if(!running)button("اتصال به بهترین مسیر • "+PRIORITIES[p.getInt("priority",0)],mint,v->connectBest(false));pairButtons("همهٔ نتایج",v->quickRows(false),"فقط موفق‌ها",v->quickRows(true));
-  if(!running){
-   int protocol=p.getInt("proto",0);
-   String place=p.getBoolean("here",false)?"لوکیشن فعلی":p.getString("countries","").isEmpty()?"همهٔ "+ServerCatalog.read(this).length+" لوکیشن":p.getString("countries","");
-   String port=p.getString("port","");
-   label("اسکن جدید",19,ink,0,true);
-   TextView summary=label(place+"   •   "+(protocol==0?"هر شش پروتکل":Direct.PROTOCOLS[protocol-1])+"\n"+(port.isEmpty()?"همهٔ پورت‌ها":"پورت "+port)+"   •   "+(p.getBoolean("first",false)?"تا اولین موفقیت":"تا پایان صف")+"\nاولویت "+PRIORITIES[p.getInt("priority",0)]+"   •   "+Direct.TYPES[p.getInt("tweak",0)]+"\nویرایش تنظیمات  ‹",16,violet,Color.WHITE,true);
-   summary.setOnClickListener(v->scanOptions());summary.setFocusable(true);
-   pairButtons("مسیر و پروتکل",v->scanOptions(),"سنجش و بازیابی",v->qualityPage());
+  boolean installed=getPackageManager().getLaunchIntentForPackage(Direct.PKG)!=null;
+  LinearLayout parent=column,hero=new LinearLayout(this);hero.setOrientation(1);hero.setPadding(dp(14),dp(12),dp(14),dp(5));
+  GradientDrawable grad=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{ink,0xff393477});grad.setCornerRadius(dp(24));hero.setBackground(grad);put(hero,-2);column=hero;
+  tileText(hero,running?"در حال بررسی مسیرها":!installed?"Windscribe پیدا نشد":!ready?"راه‌اندازی اسکن":total>cursor?"صف ناتمام":total>0?"آخرین اسکن":"آمادهٔ اسکن",21,Color.WHITE,true);
+  directBanner=label("",14,0xffe7eaff,0,true);directBanner.setPadding(dp(6),dp(2),dp(6),dp(4));
+  meter=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);meter.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff5ceac6));put(meter,dp(7));meter.setVisibility(total==0&&!running?View.GONE:View.VISIBLE);
+  totals=label("",14,0xff83f6d9,0,true);totals.setPadding(dp(6),0,dp(6),dp(5));column=parent;stats();
+  if(running){
+   button("توقف اسکن یا پایش",0xffa32d4c,v->{Direct.stopScan();v.setEnabled(false);((TextView)v).setText("در حال توقف…");});
+   label("برای ادامهٔ آزمون Windscribe باید روی صفحه باشد. از اعلان می‌توانید وضعیت و مسیر فعلی را ببینید.",15,ink,Color.WHITE,true);
+   button("باز کردن Windscribe",violet,v->openClient());return;
   }
-  pairButtons("سنجش دستی",v->home(),"راهنما و دسترسی",v->guidePage());
-  button("شبکه‌های من",ink,v->library(null,0));button("مدیریت صف و نتایج",gray,v->queuePage());
+  if(!installed)label("ابتدا برنامهٔ رسمی Windscribe را در همین پروفایل گوشی نصب و حساب را فعال کنید.",15,ink,Color.WHITE,true);
+  if(!ready)button("فعال‌سازی دسترس‌پذیری",violet,v->accessPage());
+  else button("دسترس‌پذیری متصل است   •   مدیریت",mint,v->accessPage());
+  label("⚠  بار اول دستی وصل شوید. هر دو برنامه باز بمانند و Windscribe روی صفحه باشد. گوشی را قفل نکنید.",14,0xff784600,0xfffff1ce,true);
+  if(total>cursor)button("ادامهٔ اسکن   •   "+(total-cursor)+" آزمون باقی مانده",mint,v->launchScan(true,false,-1));
+  int count=ServerCatalog.read(this).length;
+  label("اسکن جدید",19,ink,0,true);
+  menu("ترتیب","scheme54",new String[]{"پیشنهادی","تصادفی","دور کامل"});
+  button("اسکن همهٔ "+count+" سرور",violet,v->{if(Direct.service==null){accessPage();return;}launchScan(false,false,-4);});
+  String place=p.getBoolean("here",false)?"مکان فعلی":p.getString("countries","").isEmpty()?"همهٔ سرورها":p.getString("countries","");
+  int protocol=p.getInt("proto",0);String port=p.getString("port","");
+  label("اسکن با تنظیمات من",18,ink,0,true);
+  TextView summary=label(place+"   •   "+(protocol==0?"همهٔ پروتکل‌ها":Direct.PROTOCOLS[protocol-1])+"\n"+(port.isEmpty()?"همهٔ پورت‌ها":"پورت "+port)+"   •   "+(p.getBoolean("first",false)?"اولین موفقیت":"تا پایان")+"\n"+Direct.TYPES[p.getInt("tweak",0)]+"   •   اولویت "+PRIORITIES[p.getInt("priority",0)],15,ink,Color.WHITE,true);
+  summary.setOnClickListener(v->scanOptions());summary.setFocusable(true);
+  pairButtons("ویرایش مسیر",v->scanOptions(),"شروع با فیلترها",v->launchScan(false,false,-1));
+  if(p.getInt("success",0)>0)button("اتصال به بهترین مسیر",mint,v->connectBest(false));
+  label("ابزارها",18,ink,0,true);
+  pairButtons("سنجش و بازیابی",v->qualityPage(),"مدیریت صف",v->queuePage());
+  pairButtons("سنجش دستی",v->home(),"آموزش و راهنما",v->guidePage());
+ }
+ void openClient(){
+  Intent i=getPackageManager().getLaunchIntentForPackage(Direct.PKG);
+  if(i==null){toast("Windscribe پیدا نشد");return;}
+  try{startActivity(i);}catch(Exception e){toast("Windscribe را دستی باز کنید");}
  }
  void connectBest(boolean filtered){
   if(Direct.working||Engine.running()||busy){toast("ابتدا آزمون جاری را متوقف کنید");return;}
@@ -476,16 +574,16 @@ public class Main extends Activity {
   },"WindSmartCatalog").start();
  }
  void scanOptions(){
-  page("مسیر و پروتکل");
+  page("مسیر و پروتکل");label("محدودهٔ آزمون",18,ink,0,true);
   label("ترتیب پیشنهادی با تغییر پورت و مکان شروع می‌شود. برای یک تنظیم ثابت روی همهٔ سرورها، دور کامل را انتخاب کنید. «ادامهٔ اسکن» ترتیب صف قبلی را حفظ می‌کند.",14,gray,Color.WHITE,true);
   button("به‌روزرسانی فهرست سرورها",gray,this::refreshCatalog);CheckBox here=option("فقط لوکیشن فعلی",ds().getBoolean("here",false));
   EditText places=input("کشور یا شهر با ویرگول • خالی یعنی همه","countries");
   places.setVisibility(here.isChecked()?View.GONE:View.VISIBLE);
   here.setOnCheckedChangeListener((b,x)->{ds().edit().putBoolean("here",x).apply();places.setVisibility(x?View.GONE:View.VISIBLE);});
 
- menu("پروتکل","proto",new String[]{"هر شش پروتکل","WireGuard","IKEv2","UDP","TCP","Stealth","WStunnel"});
+ label("پروتکل و پورت",18,ink,0,true);menu("پروتکل","proto",new String[]{"هر شش پروتکل","WireGuard","IKEv2","UDP","TCP","Stealth","WStunnel"});
  input("پورت‌های دلخواه به ترتیب • 443,80,53","port");label("با ویرگول جدا کنید. فیلد خالی یعنی همهٔ پورت‌های پشتیبانی‌شده.",14,gray,0,true);
- menu("Protocol Tweaks","tweak",Direct.TYPES);
+ label("تنظیمات پیشرفته",18,ink,0,true);menu("Protocol Tweaks","tweak",Direct.TYPES);
  EditText configInput=input("کانفیگ A تا K • خالی یعنی همهٔ موجودها","preset");
  button("انتخاب تنظیم A تا K",gray,v->{String[] names={"همه","A","B","C","D","E","F","G","H","I","J","K"};new AlertDialog.Builder(this).setTitle("Protocol Tweaks • Enabled").setItems(names,(d,w)->{configInput.setText(w==0?"":names[w]);ds().edit().putInt("tweak",w==0?0:4).apply();int pos=root.getScrollY();scanOptions();root.post(()->root.scrollTo(0,pos));}).show();});
  menu("Server Routing","routing",Direct.ROUTES);menu("Large TLS","tls",Direct.paddingChoices);
@@ -498,7 +596,7 @@ public class Main extends Activity {
  flag("هنگام خروج، تا پنج دقیقه منتظر بازگشت بمان","waitWindow",true);
  label("اسکن تا پایان صف ادامه دارد. مهلت هر تلاش اتصال ۴ ثانیه است. جابه‌جایی بین منوها، سنجش سرعت و اتصال‌های مجدد برای ثبات آی‌پی زمان جدا دارند.",15,ink,Color.WHITE,true);
  flag("توقف روی اولین اتصال موفق","first",false);
- flag("بازیابی خودکار پس از قطعی","watch",false);flag("تعویض هنگام افت شدید و مداوم کیفیت","qualitySwitch",false);label("بعد از اتصال به نتیجهٔ انتخابی یا اولین موفق، Windscribe را روی صفحه نگه دارید. صفحه در زمان پایش روشن می‌ماند. قطعی دوباره بررسی می‌شود و تعویض هنگام افت کیفیت اختیاری است و به سه سنجش ضعیف پیاپی با حداقل دو نشانه نیاز دارد. مسیرهای موفق همان کشور اول بررسی می‌شوند. سنجش اینترنت از Cloudflare و در صورت نیاز Google استفاده می‌کند. برای قطع دستی، ابتدا پایش را از اعلان متوقف کنید.",14,ink,Color.WHITE,true);
+ label("پایش پس از اتصال",18,ink,0,true);flag("بازیابی خودکار پس از قطعی","watch",false);flag("تعویض هنگام افت شدید و مداوم کیفیت","qualitySwitch",false);label("بعد از اتصال به نتیجهٔ انتخابی یا اولین موفق، Windscribe را روی صفحه نگه دارید. صفحه در زمان پایش روشن می‌ماند. قطعی دوباره بررسی می‌شود و تعویض هنگام افت کیفیت اختیاری است و به سه سنجش ضعیف پیاپی با حداقل دو نشانه نیاز دارد. مسیرهای موفق همان کشور اول بررسی می‌شوند. سنجش اینترنت از Cloudflare و در صورت نیاز Google استفاده می‌کند. برای قطع دستی، ابتدا پایش را از اعلان متوقف کنید.",14,ink,Color.WHITE,true);
  button("ذخیره و بازگشت",violet,v->directUI());}
  void queuePage(){page("مدیریت صف");label("اسکن کامل جدید شامل "+ServerCatalog.read(this).length+" سرور است. ساخت صف نتایج قبلی را جایگزین می‌کند. موارد صف، برنامهٔ آزمون هستند و به معنی موفقیت نیستند.",14,gray,Color.WHITE,true);
  button("نمایش لوکیشن‌ها، پورت‌ها و تنظیمات صف",gray,v->{
@@ -512,10 +610,10 @@ public class Main extends Activity {
  label("از اعلان، «فقط موفق» یا «فیلتر» را بزنید. مثلاً Athens UDP یا 443 را بفرستید. برای حذف جستجو * بفرستید. سه نتیجهٔ اخیر مطابق فیلتر نمایش داده می‌شوند. فیلتر صف آزمون را تغییر نمی‌دهد.",14,ink,Color.WHITE,true);
  label("اگر پیام Switch to Auto ظاهر شد، تأیید یا لغو نکنید. اگر پیام مانع ادامه شد، بعد از برگشت به صفحهٔ اصلی Windscribe، ادامهٔ اسکن را بزنید.",15,ink,Color.WHITE,true);}
  void directRows(int offset){
- header();resultsPage=true;directPage=true;directBanner=label("",15,ink,Color.WHITE,true);stats();
- pairButtons("بازگشت به اسکن",v->directUI(),"پاک کردن فیلتر",v->quickRows(false));
+ header();selectTab(1);label("نتایج آزمون‌ها",22,ink,0,true);resultsPage=true;directPage=true;directBanner=label("",15,ink,Color.WHITE,true);stats();
+ pairButtons("همهٔ مسیرها",v->quickRows(false),"فقط موفق‌ها",v->quickRows(true));
  menu("اولویت رتبه و بازیابی","priority",PRIORITIES);column.getChildAt(column.getChildCount()-1).setTag("results");final int priority=ds().getInt("priority",0); input("جستجوی شهر، پروتکل، پورت یا تنظیم","filter");option("فقط موفق‌ها",ds().getBoolean("passed",false)).setOnCheckedChangeListener((b,x)->{ds().edit().putBoolean("passed",x).apply();directRows(0);});button("اعمال فیلتر و به‌روزرسانی",violet,v->directRows(0));
- button("اتصال به بهترین نتیجهٔ این فیلتر",mint,v->connectBest(true));String filter=Direct.lower(ds().getString("filter",""));boolean passed=ds().getBoolean("passed",false);
+ if(!Direct.working&&ds().getInt("success",0)>0)button("اتصال به بهترین نتیجهٔ این فیلتر",mint,v->connectBest(true));String filter=Direct.lower(ds().getString("filter",""));boolean passed=ds().getBoolean("passed",false);
  if(offset>0)button("صفحهٔ قبل",gray,v->directRows(offset-40));
  LinearLayout target=column;TextView loading=label("در حال خواندن…",14,gray,0,true);ArrayList<org.json.JSONObject> rows=new ArrayList<>();
  new Thread(()->{
@@ -524,7 +622,7 @@ public class Main extends Activity {
  if(!Rank.match(Live.text(o),filter,passed,o.optDouble("score",0)))continue;
  pool.add(o);if(pool.size()>offset+41)pool.poll();}ArrayList<org.json.JSONObject> sorted=new ArrayList<>(pool);sorted.sort(cmp.reversed());if(sorted.size()>offset)rows.addAll(sorted.subList(offset,sorted.size()));}
  catch(FileNotFoundException ignored){}catch(Exception e){runOnUiThread(()->toast("خواندن برخی نتایج ممکن نشد"));}
- runOnUiThread(()->{if(loading.getParent()!=target)return;loading.setText(rows.isEmpty()?"نتیجه‌ای برای نمایش نیست":"نتایج به ترتیب امتیاز");
+ runOnUiThread(()->{if(isDestroyed()||isFinishing()||loading.getParent()!=target)return;loading.setText(rows.isEmpty()?"نتیجه‌ای برای نمایش نیست":"نتایج به ترتیب امتیاز");
  for(int k=0;k<Math.min(40,rows.size());k++){org.json.JSONObject o=rows.get(k);boolean ok=o.optDouble("score")>0;
  LinearLayout parent=column,box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(12),dp(12),dp(12),0);
  GradientDrawable surface=fill(Color.WHITE);surface.setStroke(dp(1),ok?0xff95dfbf:0xffe0e4ef);box.setBackground(surface);put(box,-2);column=box;

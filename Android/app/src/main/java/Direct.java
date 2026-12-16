@@ -42,7 +42,7 @@ public final class Direct extends AccessibilityService {
  long lastNote;
  ArrayList<String> places=new ArrayList<>(),modes=new ArrayList<>(),variants=new ArrayList<>();
  volatile boolean active;
- protected void onServiceConnected(){super.onServiceConnected();service=this;store=prefs(this);}
+ protected void onServiceConnected(){super.onServiceConnected();store=prefs(this);service=this;}
  volatile long lastChange;
  public void onAccessibilityEvent(AccessibilityEvent e){if(active&&PKG.contentEquals(clean(e.getPackageName())))lastChange=now();}
  void settle(long before,int max){
@@ -52,7 +52,7 @@ public final class Direct extends AccessibilityService {
   }
  }
  public void onInterrupt(){if(active)cancelled=true;}
- public void onDestroy(){if(active)cancelled=true;releaseScreen();if(service==this)service=null;super.onDestroy();}
+ public boolean onUnbind(Intent i){if(service==this){service=null;if(active)cancelled=true;releaseScreen();}return super.onUnbind(i);} public void onRebind(Intent i){super.onRebind(i);store=prefs(this);service=this;} public void onDestroy(){if(active)cancelled=true;releaseScreen();if(service==this)service=null;super.onDestroy();}
  static synchronized boolean begin(boolean resume,boolean inventory){
   Direct d=service;if(d==null||working||Engine.running()||Main.busy)return false;
   working=true;cancelled=false;progress="در انتظار صفحهٔ اصلی ویندسکرایب";start=now();
@@ -584,7 +584,7 @@ public final class Direct extends AccessibilityService {
    proto=store.getInt("proto",0);tweak=store.getInt("tweak",0);routing=store.getInt("routing",1);
    selectedPort=store.getString("port","");locationFilter=lower(store.getString("countries",""));presetFilter=lower(store.getString("preset",""));
    int tls=store.getInt("tls",1);
-   for(int i=0;i<36&&!inApp();i++)delay(280);
+   for(int i=0;i<50&&!inApp();i++)delay(250);if(!inApp())throw new Halt("صفحهٔ Windscribe پیدا نشد. آن را باز و قفل گوشی را باز نگه دارید. اگر مشکل ادامه داشت از تب دسترسی، سرویس را بررسی کنید.");
    home();manualPause=true;int index=0;
    if(replay==-2||replay==-3){
     String[] j={store.getString("libPlace",""),store.getString("libMode",""),store.getString("libCfg","")};
